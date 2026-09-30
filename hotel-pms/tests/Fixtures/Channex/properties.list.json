@@ -1,0 +1,29 @@
+{
+  "_fixture": "PROVISIONAL: shaped after docs.channex.io (Property API, GET /properties). Replace with a recorded, redacted staging.channex.io response once the API key is set up.",
+  "data": [
+    {
+      "type": "property",
+      "id": "716305c4-561a-4561-a187-7f5b8aeb5920",
+      "attributes": {
+        "id": "716305c4-561a-4561-a187-7f5b8aeb5920",
+        "title": "Demo Hotel",
+        "currency": "GBP",
+        "email": "hotel@example.com",
+        "phone": "01267237037",
+        "zip_code": "SA23 2JH",
+        "country": "GB",
+        "state": "Demo State",
+        "city": "Demo Town",
+        "address": "Demo Street",
+        "timezone": "Europe/London",
+        "property_type": "hotel",
+        "is_active": true
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 1
+  }
+}

@@ -1,0 +1,7 @@
+# OS / editor noise (the Laravel app keeps its own hotel-pms/.gitignore)
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.claude/settings.local.json

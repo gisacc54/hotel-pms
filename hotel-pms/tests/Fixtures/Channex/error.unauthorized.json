@@ -1,0 +1,7 @@
+{
+  "_fixture": "PROVISIONAL: shaped after docs.channex.io (API errors, HTTP 401). Replace with a recorded staging.channex.io response.",
+  "errors": {
+    "code": "unauthorized",
+    "title": "Unauthorized"
+  }
+}

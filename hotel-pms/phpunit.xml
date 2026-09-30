@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <!-- Test groups in use: "channex" (fixture-based integration) and, from M3, "concurrency" (multi-process
+         DB races). Run one group with the phpunit group option, e.g. group=channex. -->
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_NAME" value="Hotel PMS" force="true"/>
+        <!-- Point the cache files at paths that never exist, so a cached config/routes/events never leaks into tests. -->
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/config.phpunit.php" force="true"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/routes.phpunit.php" force="true"/>
+        <env name="APP_EVENTS_CACHE" value="bootstrap/cache/events.phpunit.php" force="true"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <!-- PostgreSQL, like production: daterange, jsonb, citext and btree_gist constraints do not exist in SQLite.
+             Host, user and password come from .env. -->
+        <env name="DB_CONNECTION" value="pgsql" force="true"/>
+        <env name="DB_DATABASE" value="hotel_pms_test" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_LIFETIME" value="480" force="true"/>
+        <env name="INERTIA_ENCRYPT_HISTORY" value="false" force="true"/>
+        <env name="TRUSTED_PROXIES" value="" force="true"/>
+        <env name="CHANNEX_API_URL" value="https://staging.channex.io/api/v1" force="true"/>
+        <env name="CHANNEX_API_KEY" value="test-channex-key-not-real" force="true"/>
+        <env name="CHANNEX_WEBHOOK_SECRET" value="test-webhook-secret" force="true"/>
+        <env name="CHANNEX_PROPERTY_ID" value="" force="true"/>
+        <env name="PMS_ADMIN_EMAIL" value="" force="true"/>
+        <env name="PMS_ADMIN_PASSWORD" value="" force="true"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>
