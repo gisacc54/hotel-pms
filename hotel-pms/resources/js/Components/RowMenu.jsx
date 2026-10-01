@@ -10,7 +10,8 @@ import ConfirmDialog from './ConfirmDialog';
  * with an optional header (`title` + `subtitle`) and a separator that segments
  * destructive actions from the rest.
  *
- * `items`: [{ key?, label, icon, href?, onClick?, danger?, confirm?: {title,message,confirmLabel,confirmVariant?}, onConfirm? }]
+ * `items`: [{ key?, label, icon, href?, external?, onClick?, danger?, confirm?: {title,message,confirmLabel,confirmVariant?}, onConfirm? }]
+ * (`external` opens a non-Inertia page, such as a printable one, in a new tab).
  * The menu is fixed-positioned so it escapes the table card's overflow.
  */
 export default function RowMenu({ items, title, subtitle }) {
@@ -49,7 +50,12 @@ export default function RowMenu({ items, title, subtitle }) {
                                 <div className="row-menu-sep" role="separator" key={`sep-${key}`} />
                             ) : null;
 
-                        const node = item.href ? (
+                        const node = item.href && item.external ? (
+                            <a key={key} href={item.href} target="_blank" rel="noopener" role="menuitem" onClick={() => setOpen(false)}>
+                                {Icon ? <Icon size={15} strokeWidth={1.8} /> : null}
+                                {item.label}
+                            </a>
+                        ) : item.href ? (
                             <Link
                                 key={key}
                                 href={item.href}

@@ -149,6 +149,16 @@ export function hotelToday(timeZone = 'UTC', now = new Date()) {
     return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
+// The hour of the day (0–23) on the hotel's clock, e.g. to greet staff with "Good morning".
+export function hotelHour(timeZone = 'UTC', now = new Date()) {
+    const zone = isValidTimeZone(timeZone) ? timeZone : 'UTC';
+    const hour = formatter(Intl.DateTimeFormat, 'en-US', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' })
+        .formatToParts(now)
+        .find((item) => item.type === 'hour')?.value;
+
+    return Number(hour) % 24;
+}
+
 // "480 KB" / "2.4 MB": binary steps, matching the server's kilobyte-based `max:` rules.
 export function formatBytes(bytes, locale = 'en') {
     const size = Number(bytes);

@@ -4,6 +4,8 @@ namespace Tests\Feature\Database;
 
 use App\Enums\Role;
 use App\Models\ActivityLog;
+use App\Models\Booking;
+use App\Models\GuestDocument;
 use App\Models\Hotel;
 use App\Models\PaymentMethod;
 use App\Models\RatePlan;
@@ -12,6 +14,9 @@ use App\Models\RoomType;
 use App\Models\Tax;
 use App\Models\User;
 use App\Services\Calendar\CalendarGrid;
+use App\Services\FrontDesk\TodayBoard;
+use Carbon\CarbonImmutable;
+use Database\Seeders\DemoBookingsSeeder;
 use Database\Seeders\DemoRatesSeeder;
 use Database\Seeders\DemoRoomTypesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,6 +114,27 @@ class DatabaseSeederTest extends TestCase
 
         $grid = $this->inHotel($hotel, fn () => app(CalendarGrid::class)->build(now()->startOfDay()->toImmutable(), now()->startOfDay()->addDays(6)->toImmutable()));
         $this->assertCount(3, $grid['types']);
+    }
+
+    public function test_the_demo_bookings_fill_today_and_are_added_once(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-03 09:00:00', 'UTC'));
+        config(['pms.admin.email' => '']);
+        $this->seedAndCaptureOutput();
+        $hotel = Hotel::query()->sole();
+        $this->staff(Role::Admin, hotel: $hotel);
+        $this->seed(DemoRoomTypesSeeder::class);
+        $this->seed(DemoRatesSeeder::class);
+
+        $this->seed(DemoBookingsSeeder::class);
+        $this->seed(DemoBookingsSeeder::class);
+
+        $statuses = $this->inHotel($hotel, fn () => Booking::query()->orderBy('id')->pluck('status')->map->value->all());
+        $this->assertSame(['checked_in', 'checked_in', 'confirmed', 'confirmed', 'confirmed', 'confirmed', 'cancelled'], $statuses);
+
+        $today = $this->inHotel($hotel, fn (): array => app(TodayBoard::class)->bookings());
+        $this->assertSame(['arrivals' => 2, 'arrivals_done' => 0, 'departures' => 1, 'departures_done' => 0, 'in_house' => 2, 'in_house_guests' => 4], $today['counts']);
+        $this->assertSame(1, GuestDocument::query()->withoutGlobalScopes()->where('number_last4', '4567')->count());
     }
 
     public function test_the_demo_room_types_are_added_once(): void

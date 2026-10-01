@@ -28,11 +28,15 @@ class RolePermissionMatrixTest extends TestCase
         'rate_plans.manage' => ['admin', 'manager'],
         'rates.manage' => ['admin', 'manager'],
         'calendar.view' => ['admin', 'manager', 'receptionist', 'accountant'],
+        'bookings.view' => ['admin', 'manager', 'receptionist', 'accountant'],
         'bookings.manage' => ['admin', 'manager', 'receptionist'],
         'bookings.cancel' => ['admin', 'manager', 'receptionist'],
         'bookings.cancel_without_reason' => ['admin', 'manager'],
         'front_desk.check_in_out' => ['admin', 'manager', 'receptionist'],
         'front_desk.check_out_with_balance' => ['admin', 'manager'],
+        'front_desk.override_room_status' => ['admin', 'manager'],
+        'guests.view_id_documents' => ['admin', 'manager', 'receptionist'],
+        'guests.merge' => ['admin', 'manager'],
         'payments.record' => ['admin', 'manager', 'receptionist', 'accountant'],
         'payments.reverse' => ['admin', 'manager', 'accountant'],
         'payments.refund' => ['admin', 'manager', 'accountant'],
@@ -76,12 +80,12 @@ class RolePermissionMatrixTest extends TestCase
 
     public function test_permission_counts_per_role(): void
     {
-        $this->assertCount(23, Permission::cases());
-        $this->assertCount(23, Role::Admin->permissions());
-        $this->assertCount(19, Role::Manager->permissions());
-        $this->assertCount(8, Role::Receptionist->permissions());
+        $this->assertCount(27, Permission::cases());
+        $this->assertCount(27, Role::Admin->permissions());
+        $this->assertCount(23, Role::Manager->permissions());
+        $this->assertCount(10, Role::Receptionist->permissions());
         $this->assertCount(1, Role::Housekeeping->permissions());
-        $this->assertCount(7, Role::Accountant->permissions());
+        $this->assertCount(8, Role::Accountant->permissions());
     }
 
     public function test_normalize_orders_and_deduplicates_roles(): void

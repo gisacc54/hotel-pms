@@ -6,20 +6,23 @@ import {
     ChevronDown,
     Coffee,
     DoorOpen,
+    ChartGantt,
     History,
     Hotel,
     LayoutDashboard,
+    NotebookTabs,
     PanelLeft,
     Percent,
     Settings,
     SlidersHorizontal,
     SunSnow,
     Tags,
+    UserRound,
     Users,
     Wallet,
     Wrench,
 } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useT } from '../lib/i18n';
 import { useCan } from '../lib/permissions';
 import { NotificationsMenu, ProfileMenu, useDrawer } from './chrome';
@@ -30,7 +33,10 @@ import { NotificationsMenu, ProfileMenu, useDrawer } from './chrome';
 // A group (`children`) is shown when at least one child is.
 const NAV_ITEMS = [
     { key: 'dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+    { key: 'bookings', href: '/admin/bookings', icon: NotebookTabs, permission: 'bookings.view' },
+    { key: 'room_chart', href: '/admin/room-chart', icon: ChartGantt, permission: 'bookings.view' },
     { key: 'calendar', href: '/admin/calendar', icon: CalendarDays, permission: 'calendar.view' },
+    { key: 'guests', href: '/admin/guests', icon: UserRound, permission: 'bookings.view' },
     {
         key: 'setup',
         icon: SlidersHorizontal,
@@ -66,13 +72,19 @@ function NavLink({ item, path, t }) {
     );
 }
 
+// A group is open while one of its pages is shown and closed otherwise; the user can still
+// open or close it by hand until the next page.
 function NavGroup({ item, links, path, t }) {
-    const [open, setOpen] = useState(true);
     const hasActive = links.some((link) => isActive(link, path));
+    const [open, setOpen] = useState(hasActive);
+
+    useEffect(() => {
+        setOpen(hasActive);
+    }, [path, hasActive]);
 
     return (
-        <div className="nav-group" data-open={open || hasActive ? 'true' : 'false'}>
-            <button type="button" className="nav-item nav-group-head" aria-expanded={open || hasActive} onClick={() => setOpen((v) => !v)}>
+        <div className="nav-group" data-open={open ? 'true' : 'false'}>
+            <button type="button" className="nav-item nav-group-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
                 <item.icon size={16} strokeWidth={1.6} />
                 <span>{t(`ui.nav.${item.key}`)}</span>
                 <ChevronDown className="chev" size={14} strokeWidth={1.8} />
@@ -97,7 +109,7 @@ function breadcrumbs(t, item, path) {
     crumbs.push({ label: t(`ui.nav.${item.key}`), href: landing });
 
     if (path !== landing && path !== item.href) {
-        const sub = path.endsWith('/create') ? 'create' : path.endsWith('/edit') ? 'edit' : 'details';
+        const sub = path.endsWith('/create') ? 'create' : path.endsWith('/edit') ? 'edit' : path.endsWith('/check-in') ? 'check_in' : 'details';
         crumbs.push({ label: t(`ui.crumbs.${sub}`) });
     }
 

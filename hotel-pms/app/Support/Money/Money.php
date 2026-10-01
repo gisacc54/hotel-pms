@@ -134,6 +134,23 @@ final class Money implements JsonSerializable, Stringable
     }
 
     /**
+     * For text such as emails: "150,000.00 TZS", grouped with the locale's separators. Works on
+     * the decimal string itself, never through a float.
+     */
+    public function format(string $locale = 'en'): string
+    {
+        $symbols = new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
+        $grouping = $symbols->getSymbol(\NumberFormatter::GROUPING_SEPARATOR_SYMBOL);
+        $decimal = $symbols->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL);
+
+        [$whole, $fraction] = array_pad(explode('.', ltrim($this->toDecimal(), '-')), 2, null);
+        $grouped = ltrim(strrev(chunk_split(strrev($whole), 3, $grouping)), $grouping);
+        $sign = $this->isNegative() ? '-' : '';
+
+        return $sign.$grouped.($fraction !== null ? $decimal.$fraction : '').' '.$this->currency;
+    }
+
+    /**
      * @return array{amount: string, currency: string}
      */
     public function jsonSerialize(): array

@@ -27,6 +27,7 @@ class ActivityLogController extends Controller
      */
     private const SUBJECT_TYPES = [
         'hotel', 'user', 'room_type', 'room', 'room_block', 'rate_plan', 'rate_season', 'cancellation_policy', 'tax', 'extra', 'payment_method',
+        'guest', 'booking',
     ];
 
     public function index(Request $request, HotelClock $clock): Response

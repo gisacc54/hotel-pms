@@ -2952,6 +2952,202 @@ a.row-act{ display: inline-grid; place-items: center; text-decoration: none }
   font-size: 13px;
 }
 
+/* ─── PMS: pieces brought back from the original NFRA template (app.css) ───
+   Pulse card (dashboard "Occupancy tonight"), bar list (per room type) and the
+   step wizard (new booking, check-in). */
+.pulse-card{
+  background:
+    radial-gradient(900px 200px at 100% 0%, var(--g-50) 0%, transparent 60%),
+    var(--card);
+}
+.pulse-body{ display:grid; grid-template-columns: 1fr 1.2fr; gap: 0; align-items: stretch }
+.pulse-l{ padding: 18px 22px; border-right: 1px solid var(--line); display: flex; flex-direction: column }
+.pulse-r{ padding: 18px 22px; display: flex; flex-direction: column }
+.pulse-eyebrow{
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: 6px;
+}
+.pulse-big{ font-size: 44px; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1 }
+.pulse-unit{ font-size: 22px; color: var(--ink-3); font-weight: 500; letter-spacing: 0 }
+.pulse-meta{ display:flex; gap: 8px; align-items: center; font-size: 12.5px; margin-top: 6px; color: var(--ink-2) }
+.pulse-target{ margin-top: 14px }
+.pulse-target-bar{ height: 8px; border-radius: 999px; background: oklch(94% 0.015 var(--h)); position: relative; overflow: hidden; display:flex }
+.pulse-target-bar > span{ display:block; height: 100% }
+.pulse-target-bar > .is-sold{ background: linear-gradient(90deg, var(--g-500), var(--g-600)) }
+.pulse-target-bar > .is-blocked{ background: var(--blue); opacity: .75 }
+.pulse-target-foot{ display:flex; justify-content:space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; margin-top: 10px; color: var(--ink-3) }
+.pulse-target-foot b{ color: var(--ink); font-weight: 600 }
+.pulse-strip{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: auto; padding-top: 16px }
+.pulse-mini{ padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-2) }
+.pulse-mini-label{ font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3) }
+.pulse-mini-val{ font-size: 18px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink) }
+.pulse-mini-val span{ font-size: 12px; color: var(--ink-3); font-weight: 500; margin-left: 1px }
+.pulse-mini-foot{ font-size: 11px; margin-top: 2px; color: var(--ink-3) }
+
+.bar-list{ list-style: none; margin: 0; padding: 0; display:flex; flex-direction:column; gap: 10px }
+.bar-list > li{ display:grid; grid-template-columns: 120px 1fr 64px; align-items: center; gap: 10px; font-size: 12.5px }
+.bar-name{ color: var(--ink-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.bar-track{ height: 14px; background: oklch(96% 0.012 var(--h)); border-radius: 4px; overflow: hidden; display:flex; position: relative }
+.bar-fill{ display:block; height: 100%; background: var(--g-600) }
+.bar-fill-alt{ display:block; height: 100%; background: var(--blue); opacity: .9 }
+.bar-val{ text-align: right; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums }
+.bar-foot{
+  margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line);
+  font-size: 12px; display:flex; gap: 12px; align-items: center; flex-wrap: wrap; color: var(--ink-3);
+}
+.bar-foot b{ color: var(--ink); font-weight: 600 }
+.sw-b{ background: var(--blue) }
+
+.stepper{
+  display:flex; align-items:center; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 14px; padding: 12px 16px;
+  background: var(--g-50); border: 1px solid var(--g-100); border-radius: var(--r-3);
+}
+.step{
+  display:inline-flex; align-items:center; gap: 8px;
+  border: 0; background: transparent; padding: 4px 10px; border-radius: 999px;
+  color: var(--ink-3); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+}
+.step:disabled{ cursor: default }
+.step.is-active{ background: var(--g-600); color: white }
+.step.is-done{ color: var(--g-700) }
+.step-num{
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--line); color: var(--ink-3);
+  display:grid; place-items:center; font-size: 11px; font-weight: 600;
+}
+.step.is-active .step-num{ background: white; color: var(--g-700); border-color: transparent }
+.step.is-done .step-num{ background: var(--g-600); color: white; border-color: transparent }
+.step-line{ flex: 1; height: 1px; background: var(--line-2); max-width: 120px }
+
+@media (max-width: 1100px){
+  .pulse-body{ grid-template-columns: 1fr }
+  .pulse-l{ border-right: 0; border-bottom: 1px solid var(--line) }
+}
+@media (max-width: 640px){
+  .pulse-strip{ grid-template-columns: repeat(2, 1fr) }
+  .bar-list > li{ grid-template-columns: 84px 1fr 48px }
+  .step-line{ display: none }
+}
+
+/* ─── PMS: bookings ─── */
+.booking-grid{ display:grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start }
+.booking-grid > div{ display:grid; gap: 14px; min-width: 0 }
+.booking-step{ display:grid; gap: 14px; min-width: 0 }
+.booking-step .bulk-line{ margin: 0 }
+.card-pad{ padding: 16px 20px; display:grid; gap: 14px; min-width: 0 }
+.today-grid{ display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: start }
+/* Two booking tables side by side need about 1280px; below that they stack. */
+@media (max-width: 1279.98px){ .today-grid{ grid-template-columns: 1fr } }
+/* Today's booking lists: one line per cell, the action column sized to its button. */
+.today-list .data td{ white-space: nowrap }
+.today-list .chip-list{ flex-wrap: nowrap }
+.today-list .data th.th-actions{ width: 1% }
+.today-list .data td:last-child{ text-align: right }
+.btn.today-act{ height: 30px; padding: 0 10px; gap: 5px; font-size: 12.5px; white-space: nowrap; color: var(--g-700) }
+.btn.today-act:hover{ border-color: var(--g-300) }
+.booking-aside .kv-list{ border: 0; border-radius: 0 }
+.booking-aside .kv-list dd{ text-align: right }
+@media (max-width: 1023.98px){ .booking-grid{ grid-template-columns: 1fr } }
+.night-list{ display:flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none }
+.night-list li{
+  border: 1px solid var(--line); border-radius: var(--r-2); padding: 4px 8px;
+  font-size: 11.5px; color: var(--ink-2); background: var(--card);
+}
+.night-list li b{ display:block; font-family: var(--f-mono); font-size: 12px; color: var(--ink); font-weight: 500 }
+.quote-total{ display:grid; gap: 6px; font-size: 13px }
+.quote-total div{ display:flex; justify-content: space-between; gap: 12px }
+.quote-total .is-total{ font-size: 15px; font-weight: 600; color: var(--ink); border-top: 1px solid var(--line); padding-top: 8px }
+.notice-list{ display:grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12.5px }
+.notice-list li{ padding: 6px 10px; border-radius: var(--r-2); background: var(--amber-bg); color: oklch(34% 0.08 75) }
+.notice-list li.is-error{ background: var(--rose-bg); color: var(--rose) }
+.guest-pick{ display:grid; gap: 6px; margin: 0; padding: 0; list-style: none }
+.guest-pick button{
+  width: 100%; display:flex; align-items:center; gap: 10px; text-align: left;
+  border: 1px solid var(--line); background: var(--card); border-radius: var(--r-2);
+  padding: 8px 10px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.guest-pick button:hover{ border-color: var(--g-300) }
+
+/* ─── PMS: room chart (FR-4.12) — rooms × days, stays and blocks as bars ─── */
+.rc{ --rc-day: 46px; --rc-label: 170px; --rc-lane: 30px; min-width: calc(var(--rc-label) + var(--rc-days) * var(--rc-day)); font-size: 12px }
+.rc-row{ display:flex; border-bottom: 1px solid var(--line); min-height: 34px }
+.rc-row.is-over{ background: var(--g-50) }
+.rc-label{
+  position: sticky; left: 0; z-index: 2; flex: 0 0 var(--rc-label); width: var(--rc-label);
+  display:flex; align-items:center; gap: 8px; padding: 0 12px; background: var(--card); border-right: 1px solid var(--line);
+}
+.rc-row.is-over .rc-label{ background: var(--g-50) }
+.rc-days{ display:grid; flex: 0 0 auto; position: relative }
+.rc-head .rc-label{ font-weight: 600; color: var(--ink-3); font-size: 11px; text-transform: uppercase; letter-spacing: .05em }
+.rc-day{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 6px 0; border-right: 1px solid var(--line); color: var(--ink-3); font-size: 10.5px; line-height: 1.2 }
+.rc-day b{ color: var(--ink); font-size: 13px; font-weight: 600 }
+.rc-day.is-weekend{ background: oklch(98% 0.008 var(--h)) }
+.rc-day.is-today{ background: var(--g-50); color: var(--g-700) }
+.rc-type{ background: oklch(98.5% 0.006 var(--h)) }
+.rc-type .rc-label{ background: oklch(98.5% 0.006 var(--h)) }
+.rc-track{
+  grid-auto-rows: var(--rc-lane); align-items: center; padding: 2px 0;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: var(--rc-day) 100%;
+}
+.rc-bar{
+  display:flex; align-items:center; height: 24px; margin: 0 2px; padding: 0 8px; min-width: 0;
+  border-radius: 6px; font-size: 11.5px; color: white; text-decoration: none; overflow: hidden; cursor: pointer;
+}
+.rc-bar[draggable="true"]{ cursor: grab }
+.rc-bar-text{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.rc-bar-text b{ font-weight: 600 }
+.rc-bar.is-confirmed, .rc-swatch.is-confirmed{ background: var(--blue) }
+.rc-bar.is-checked_in, .rc-swatch.is-checked_in{ background: var(--g-600) }
+.rc-bar.is-checked_out, .rc-swatch.is-checked_out{ background: oklch(70% 0.02 var(--h)) }
+.rc-bar.is-block, .rc-swatch.is-block{ background: repeating-linear-gradient(135deg, var(--amber-bg), var(--amber-bg) 6px, oklch(90% 0.06 75) 6px, oklch(90% 0.06 75) 12px); color: oklch(34% 0.08 75) }
+.rc-bar.is-clipped-start{ border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0 }
+.rc-bar.is-clipped-end{ border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0 }
+.rc-dot{ width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; background: var(--ink-3) }
+.rc-dot.is-clean{ background: var(--g-600) }
+.rc-dot.is-inspected{ background: var(--blue) }
+.rc-dot.is-dirty{ background: var(--amber) }
+.rc-legend{ display:inline-flex; align-items:center; gap: 6px; font-size: 12px; color: var(--ink-2) }
+.rc-swatch{ display:inline-block; width: 14px; height: 10px; border-radius: 3px }
+
+/* ─── PMS: Today dashboard (FR-5.1) — hero, stat-card links and setup steps ───
+   Builds on the template's .dash-hero / .dash-season-card / .stat-foot above. */
+.dash-hero-eyebrow{ flex-wrap: wrap; margin-bottom: 8px }
+.dash-hero-r{ flex: 0 0 auto }
+a.stat-foot:hover{ text-decoration: underline; text-underline-offset: 2px }
+.dash-kpi{ margin-bottom: 14px }
+
+.setup-card{ margin-bottom: 14px }
+.setup-progress{ display:flex; align-items:center; gap: 12px; padding: 12px 20px 0 }
+.setup-progress .capacity-bar{ flex: 1 }
+.setup-progress-pct{ font-size: 12px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums }
+.setup-grid{ display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 20px 16px }
+.setup-step{
+  display:flex; align-items:center; gap: 10px; min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: var(--r-2);
+  background: var(--card);
+  transition: border-color .12s, background .12s;
+}
+.setup-step:hover{ border-color: var(--g-300); background: var(--bg-2) }
+.setup-step.is-next{
+  border-color: var(--g-300);
+  background: linear-gradient(135deg, var(--g-50) 0%, var(--card) 70%);
+  box-shadow: 0 0 0 3px var(--g-50);
+}
+.setup-step.is-next:hover{ border-color: var(--g-400) }
+.setup-step-ico{
+  width: 30px; height: 30px; flex: 0 0 30px; border-radius: var(--r-2);
+  display: grid; place-items: center;
+  background: var(--g-50); border: 1px solid var(--g-100); color: var(--g-700);
+}
+.setup-step.is-done .setup-step-ico{ background: oklch(96% 0.045 150); border-color: oklch(88% 0.06 150); color: oklch(42% 0.11 150) }
+.setup-step-body{ flex: 1; min-width: 0; display: flex; flex-direction: column }
+.setup-step-title{ font-size: 13px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.setup-step-text{ font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.setup-step .cell-tag{ flex: 0 0 auto; display:inline-flex; align-items:center; gap: 3px }
+
 /* ─────────────────────────────────────────────────────────────────
    Hotel PMS palette override — navy brand #1E3A8A (oklch 37.9% 0.138 265.5)
    Re-anchors the hue-parameterised brand ramp onto navy. Semantic
@@ -3137,6 +3333,12 @@ body.is-drawer-open{ overflow: hidden }
    !important beats those four placement rules without restating them. */
 @media (max-width: 1023.98px){
   .stat-row{ grid-template-columns: 1fr 1fr }
+  .setup-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)) }
+
+  /* Today hero: the progress card and button drop below the greeting. */
+  .dash-hero{ flex-wrap: wrap }
+  .dash-hero-r{ flex: 1 1 100%; flex-wrap: wrap }
+  .dash-hero-r .dash-season-card{ flex: 1 1 260px }
 }
 @media (max-width: 639.98px){
   .stat-row, .dash-kpi, .sync-stats, .report-kpi,
@@ -3157,8 +3359,20 @@ body.is-drawer-open{ overflow: hidden }
   h1{ font-size: 21px; overflow-wrap: anywhere }
 
   /* Dashboard hero + countdown card stack instead of overflowing. */
-  .dash-hero{ flex-wrap: wrap }
+  .dash-hero{ flex-wrap: wrap; padding: 18px }
+  .dash-hero-eyebrow{ flex-direction: column; align-items: flex-start; gap: 2px }
+  .dash-hero-sep{ display: none }
   .dash-season-card{ min-width: 0; width: 100% }
+  .dash-hero-r .dash-season-card, .dash-hero-r .btn{ flex: 1 1 100% }
+  .dash-hero-r .btn{ justify-content: center }
+
+  /* Today's booking lists keep guest, status and the action on screen; rooms and times go. */
+  .today-list .data th:nth-child(2), .today-list .data td:nth-child(2),
+  .today-list .data th:nth-child(3), .today-list .data td:nth-child(3){ display: none }
+
+  /* Setup steps go single-column. */
+  .setup-grid{ grid-template-columns: 1fr; padding: 12px 16px 16px }
+  .setup-progress{ padding: 12px 16px 0 }
 
   /* Form footers, bulk bars and the colour picker wrap instead of squeezing. */
   .form-foot{ flex-wrap: wrap }

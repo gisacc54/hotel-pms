@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         if (app()->isLocal()) {
-            $this->call([DemoRoomTypesSeeder::class, DemoRatesSeeder::class]);
+            $this->call([DemoRoomTypesSeeder::class, DemoRatesSeeder::class, DemoBookingsSeeder::class]);
         }
     }
 }

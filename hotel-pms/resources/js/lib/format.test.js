@@ -2,7 +2,7 @@
 // timestamps must follow the hotel's time zone, not the machine's.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EMPTY, formatDateTime, formatDecimal, formatMoney, formatStayDate, hotelToday } from './format.js';
+import { EMPTY, formatDateTime, formatDecimal, formatMoney, formatStayDate, hotelHour, hotelToday } from './format.js';
 
 test('runs under a non-UTC machine time zone', () => {
     assert.notEqual(new Date('2026-09-30T00:00:00Z').getTimezoneOffset(), 0);
@@ -39,4 +39,12 @@ test("the hotel's today can differ from the machine's today", () => {
 
     assert.equal(hotelToday('Africa/Dar_es_Salaam', now), '2026-10-01');
     assert.equal(hotelToday('America/Bogota', now), '2026-09-30');
+});
+
+test("the hour of day follows the hotel's clock and falls back to UTC", () => {
+    const now = new Date('2026-10-01T21:30:00Z');
+
+    assert.equal(hotelHour('Africa/Dar_es_Salaam', now), 0);
+    assert.equal(hotelHour('America/Bogota', now), 16);
+    assert.equal(hotelHour('Mars/Olympus', now), 21);
 });

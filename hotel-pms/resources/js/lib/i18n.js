@@ -100,10 +100,15 @@ export function makeTranslator(tree = {}, locale = 'en') {
 
         return line === null ? key : replacePlaceholders(choose(line, count, locale), { count, ...values });
     };
-    t.rich = (key, values = {}) => {
+    // With a count, the plural form is picked first, so "<b>3</b> guests" can bold a plural count.
+    t.rich = (key, values = {}, count = null) => {
         const line = get(key);
 
-        return line === null ? key : rich(line, values);
+        if (line === null) {
+            return key;
+        }
+
+        return rich(count === null ? line : choose(line, count, locale), values);
     };
 
     return t;

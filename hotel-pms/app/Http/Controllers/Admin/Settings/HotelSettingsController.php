@@ -30,6 +30,7 @@ class HotelSettingsController extends Controller
                 'weekend_nights' => $hotel->weekendNights(),
                 'logo_url' => $hotel->logoUrl(),
                 'currency_locked' => $hotel->currencyIsLocked(),
+                'profile_missing' => $hotel->missingProfileFields(),
             ],
             'options' => [
                 'timezones' => Intl::timezones(),

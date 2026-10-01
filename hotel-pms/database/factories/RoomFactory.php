@@ -26,7 +26,13 @@ class RoomFactory extends Factory
             'notes' => null,
             'sort_order' => 0,
             'is_active' => true,
+            'housekeeping_status' => 'clean',
         ];
+    }
+
+    public function dirty(): static
+    {
+        return $this->state(fn (): array => ['housekeeping_status' => 'dirty']);
     }
 
     public function inactive(): static

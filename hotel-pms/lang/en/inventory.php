@@ -7,5 +7,6 @@
 return [
 
     'no_availability' => 'Not enough free rooms for this change on: :nights.',
+    'busy' => 'Another change to these rooms is being saved. Nothing was changed: please try again.',
 
 ];

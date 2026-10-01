@@ -97,6 +97,17 @@ class Hotel extends Model
     }
 
     /**
+     * The contact fields still empty for the "Hotel profile" setup step (FR-2.1). The dashboard
+     * checklist and the settings form both use this, so they always agree.
+     *
+     * @return list<'address'|'phone'|'email'>
+     */
+    public function missingProfileFields(): array
+    {
+        return array_values(array_filter(['address', 'phone', 'email'], fn (string $field): bool => blank($this->{$field})));
+    }
+
+    /**
      * ISO weekdays (1 = Monday … 7 = Sunday) of the nights that use weekend prices (FR-2.5).
      *
      * @return list<int>

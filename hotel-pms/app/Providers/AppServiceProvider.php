@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Enums\Permission;
 use App\Models\ActivityLog;
+use App\Models\Booking;
 use App\Models\CancellationPolicy;
 use App\Models\Extra;
+use App\Models\Guest;
 use App\Models\Hotel;
 use App\Models\PaymentMethod;
 use App\Models\RatePlan;
@@ -64,6 +66,8 @@ class AppServiceProvider extends ServiceProvider
             'tax' => Tax::class,
             'extra' => Extra::class,
             'payment_method' => PaymentMethod::class,
+            'guest' => Guest::class,
+            'booking' => Booking::class,
             'activity_log' => ActivityLog::class,
         ]);
 

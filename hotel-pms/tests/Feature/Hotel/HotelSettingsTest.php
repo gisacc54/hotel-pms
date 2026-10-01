@@ -62,6 +62,20 @@ class HotelSettingsTest extends TestCase
             ->where('limits.session_timeout_max', 480));
     }
 
+    public function test_the_form_and_the_setup_checklist_name_the_same_missing_profile_fields(): void
+    {
+        $admin = $this->actingAsStaff(Role::Admin);
+        $admin->hotel->forceFill(['address' => 'Plot 12, Sokoine Road', 'phone' => '+255 700 111 222', 'email' => null])->save();
+
+        $this->get('/admin/settings/hotel')->assertInertia(fn (Assert $page) => $page->where('settings.profile_missing', ['email']));
+        $this->get('/admin')->assertInertia(fn (Assert $page) => $page->where('setup.hotel_profile_complete', false));
+
+        $this->put('/admin/settings/hotel', $this->validPayload())->assertSessionHasNoErrors();
+
+        $this->get('/admin/settings/hotel')->assertInertia(fn (Assert $page) => $page->where('settings.profile_missing', []));
+        $this->get('/admin')->assertInertia(fn (Assert $page) => $page->where('setup.hotel_profile_complete', true));
+    }
+
     public function test_a_valid_update_is_saved_logged_and_shared(): void
     {
         $admin = $this->actingAsStaff(Role::Admin);

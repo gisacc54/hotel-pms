@@ -50,6 +50,26 @@ return [
     'payment_method_updated' => 'Payment method “:name” saved.',
     'payment_method_deleted' => 'Payment method “:name” deleted.',
 
+    'booking_created' => 'Booking :number created.',
+    'booking_modified' => 'Booking :number changed.',
+    'booking_details_saved' => 'Booking details saved.',
+    'booking_cancelled' => 'Booking :number cancelled.',
+    'booking_no_show' => 'Booking :number marked as no-show.',
+    'checked_in' => ':name is checked in.',
+    'checked_out' => 'Booking :number is checked out.',
+    'room_assigned' => 'Room :room assigned.',
+    'room_unassigned' => 'Room assignment removed.',
+    'room_moved' => 'Guest moved to room :room.',
+    'stay_extended' => 'Stay extended.',
+    'room_status_changed' => 'Room :room is now :status.',
+    'confirmation_sent' => 'The confirmation email is on its way.',
+
+    'guest_created' => 'Guest :name added.',
+    'guest_updated' => 'Guest :name saved.',
+    'guest_merged' => ':name was merged into :into.',
+    'document_added' => 'ID document recorded.',
+    'document_verified' => 'ID document marked as verified.',
+
     'rates_saved' => '{0} Nothing changed.|{1} :count change saved.|[2,*] :count changes saved.',
     'rates_bulk_saved' => '{0} Nothing changed on the selected dates.|{1} :count value updated.|[2,*] :count values updated.',
 

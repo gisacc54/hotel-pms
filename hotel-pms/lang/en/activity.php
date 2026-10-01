@@ -82,6 +82,31 @@ return [
             'updated' => 'Payment method changed',
             'deleted' => 'Payment method deleted',
         ],
+        'guest' => [
+            'created' => 'Guest profile created',
+            'updated' => 'Guest profile changed',
+            'deleted' => 'Guest profile deleted',
+            'merged' => 'Duplicate guest profile merged',
+            'document_added' => 'ID document recorded',
+            'document_verified' => 'ID document verified',
+            'document_viewed' => 'ID document number viewed',
+        ],
+        'booking' => [
+            'created' => 'Booking created',
+            'modified' => 'Booking changed',
+            'cancelled' => 'Booking cancelled',
+            'no_show' => 'Marked as no-show',
+            'checked_in' => 'Guest checked in',
+            'checked_out' => 'Guest checked out',
+            'room_assigned' => 'Room assigned',
+            'room_unassigned' => 'Room assignment removed',
+            'room_moved' => 'Guest moved to another room',
+            'stay_extended' => 'Stay extended',
+            'confirmation_sent' => 'Confirmation email sent',
+        ],
+        'room_status' => [
+            'changed' => 'Room status changed',
+        ],
     ],
 
     'subjects' => [
@@ -96,6 +121,8 @@ return [
         'tax' => 'Tax',
         'extra' => 'Extra',
         'payment_method' => 'Payment method',
+        'guest' => 'Guest',
+        'booking' => 'Booking',
     ],
 
 ];

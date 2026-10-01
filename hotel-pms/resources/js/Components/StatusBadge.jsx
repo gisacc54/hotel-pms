@@ -13,6 +13,13 @@ export const STATUS_MAPS = {
         cancelled: 'tag-danger',
         no_show: 'tag-warn',
     },
+    booking_source: {
+        walk_in: 'tag-mute',
+        phone: 'tag-mute',
+        email: 'tag-mute',
+        whatsapp: 'tag-mute',
+        ota: 'tag-purple',
+    },
     payment_status: {
         unpaid: 'tag-danger',
         deposit_paid: 'tag-amber',

@@ -27,8 +27,21 @@ class RoomAssignment extends Model
             'kind' => AssignmentKind::class,
             'room_id' => 'integer',
             'room_block_id' => 'integer',
+            'booking_room_id' => 'integer',
             'released_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The stay as [first night, departure date] (the daterange's inclusive start and exclusive end).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function bounds(): array
+    {
+        preg_match('/^[\[(](\d{4}-\d{2}-\d{2}),(\d{4}-\d{2}-\d{2})[\])]$/', (string) $this->stay, $matches);
+
+        return [$matches[1] ?? '', $matches[2] ?? ''];
     }
 
     /**
@@ -37,6 +50,14 @@ class RoomAssignment extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    /**
+     * @return BelongsTo<BookingRoom, $this>
+     */
+    public function bookingRoom(): BelongsTo
+    {
+        return $this->belongsTo(BookingRoom::class);
     }
 
     /**

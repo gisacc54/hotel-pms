@@ -56,6 +56,27 @@ return [
         'failed' => 'Failed',
     ],
 
+    'booking_source' => [
+        'walk_in' => 'Walk-in',
+        'phone' => 'Phone',
+        'email' => 'Email',
+        'whatsapp' => 'WhatsApp',
+        'ota' => 'OTA',
+    ],
+
+    'payment_collect' => [
+        'hotel' => 'Hotel collects',
+        'ota' => 'OTA collects (prepaid)',
+    ],
+
+    'document_type' => [
+        'passport' => 'Passport',
+        'national_id' => 'National ID',
+        'driving_licence' => 'Driving licence',
+        'residence_permit' => 'Residence permit',
+        'other' => 'Other document',
+    ],
+
     'meal_plan' => [
         'room_only' => 'Room only',
         'breakfast' => 'Bed & breakfast',
@@ -142,6 +163,7 @@ return [
         'rates' => ['manage' => 'Change prices and restrictions'],
         'calendar' => ['view' => 'View the calendar'],
         'bookings' => [
+            'view' => 'See bookings and guests',
             'manage' => 'Create and modify bookings',
             'cancel' => 'Cancel bookings',
             'cancel_without_reason' => 'Cancel bookings without giving a reason',
@@ -149,6 +171,11 @@ return [
         'front_desk' => [
             'check_in_out' => 'Check guests in and out',
             'check_out_with_balance' => 'Check out with an unpaid balance',
+            'override_room_status' => 'Check in to a room that is not ready',
+        ],
+        'guests' => [
+            'view_id_documents' => 'See guest ID document numbers',
+            'merge' => 'Merge duplicate guest profiles',
         ],
         'payments' => [
             'record' => 'Record payments',

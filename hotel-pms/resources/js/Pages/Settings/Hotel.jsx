@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Hotel, ImageUp, Lock, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Hotel, ImageUp, LoaderCircle, Lock, Trash2, TriangleAlert } from 'lucide-react';
 import { useMemo } from 'react';
 import Button from '../../Components/Button';
 import ConfirmDialog from '../../Components/ConfirmDialog';
@@ -10,6 +10,7 @@ import FormSection from '../../Components/FormSection';
 import PageHeader from '../../Components/PageHeader';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { useT } from '../../lib/i18n';
+import { useFormat } from '../../lib/useFormat';
 
 // "Africa/Dar_es_Salaam" → group "Africa"; zones without a region (UTC) go under "Other".
 function groupTimezones(timezones) {
@@ -109,8 +110,13 @@ export default function HotelSettings({ settings, options, limits }) {
         session_timeout_minutes: String(settings.session_timeout_minutes ?? ''),
         weekend_nights: settings.weekend_nights ?? [5, 6],
     });
+    const fmt = useFormat();
     const timezoneGroups = useMemo(() => groupTimezones(options.timezones), [options.timezones]);
     const fieldProps = { data, setData, errors };
+    // Contact fields the "Hotel profile" setup step still needs (as saved), each hinted until filled in.
+    const missing = settings.profile_missing ?? [];
+    const missingLabels = new Intl.ListFormat(fmt.locale, { type: 'conjunction' }).format(missing.map((field) => t(`ui.hotel_settings.fields.${field}`)));
+    const requiredHint = (field) => (missing.includes(field) && !data[field]?.trim() ? t('ui.hotel_settings.hints.profile_required') : undefined);
 
     const submit = (e) => {
         e.preventDefault();
@@ -120,13 +126,34 @@ export default function HotelSettings({ settings, options, limits }) {
     return (
         <>
             <Head title={t('ui.hotel_settings.title')} />
-            <PageHeader title={t('ui.hotel_settings.title')} subtitle={t('ui.hotel_settings.subtitle')} />
+            <PageHeader
+                title={t('ui.hotel_settings.title')}
+                subtitle={t('ui.hotel_settings.subtitle')}
+                primaryAction={
+                    <>
+                        <Button variant="ghost" href="/admin">
+                            <ArrowLeft size={15} strokeWidth={1.8} /> {t('ui.actions.back')}
+                        </Button>
+                        <Button variant="primary" type="submit" form="hotel-settings-form" disabled={processing} className={processing ? 'is-loading' : ''}>
+                            {processing ? <LoaderCircle size={15} className="spin" /> : <Check size={15} strokeWidth={1.8} />} {t('ui.actions.save_changes')}
+                        </Button>
+                    </>
+                }
+            />
+            {missing.length > 0 ? (
+                <div className="callout callout-warn" role="status">
+                    <div className="callout-eyebrow">
+                        <TriangleAlert size={14} strokeWidth={1.8} /> {t('ui.hotel_settings.incomplete.title')}
+                    </div>
+                    <p>{t('ui.hotel_settings.incomplete.text', { fields: missingLabels })}</p>
+                </div>
+            ) : null}
             <div className="form-grid">
-                <form onSubmit={submit} className="card form-card" noValidate>
+                <form id="hotel-settings-form" onSubmit={submit} className="card form-card" noValidate>
                     <FormSection num="01" title={t('ui.hotel_settings.sections.profile.title')} description={t('ui.hotel_settings.sections.profile.description')}>
                         <TextField name="name" label={t('ui.hotel_settings.fields.name')} required maxLength={255} {...fieldProps} />
-                        <TextField name="email" type="email" label={t('ui.hotel_settings.fields.email')} maxLength={255} {...fieldProps} />
-                        <TextField name="phone" type="tel" label={t('ui.hotel_settings.fields.phone')} maxLength={32} {...fieldProps} />
+                        <TextField name="email" type="email" label={t('ui.hotel_settings.fields.email')} hint={requiredHint('email')} maxLength={255} {...fieldProps} />
+                        <TextField name="phone" type="tel" label={t('ui.hotel_settings.fields.phone')} hint={requiredHint('phone')} maxLength={32} {...fieldProps} />
                         <TextField name="website" type="url" label={t('ui.hotel_settings.fields.website')} placeholder="https://" maxLength={255} {...fieldProps} />
                         <TextField
                             name="tax_number"
@@ -138,7 +165,7 @@ export default function HotelSettings({ settings, options, limits }) {
                     </FormSection>
 
                     <FormSection num="02" title={t('ui.hotel_settings.sections.address.title')} description={t('ui.hotel_settings.sections.address.description')}>
-                        <TextField name="address" label={t('ui.hotel_settings.fields.address')} full maxLength={255} {...fieldProps} />
+                        <TextField name="address" label={t('ui.hotel_settings.fields.address')} hint={requiredHint('address')} full maxLength={255} {...fieldProps} />
                         <TextField name="city" label={t('ui.hotel_settings.fields.city')} maxLength={100} {...fieldProps} />
                         <TextField name="state_region" label={t('ui.hotel_settings.fields.state_region')} maxLength={100} {...fieldProps} />
                         <TextField name="postal_code" label={t('ui.hotel_settings.fields.postal_code')} maxLength={32} {...fieldProps} />

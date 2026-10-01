@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\HousekeepingStatus;
 use App\Models\Concerns\BelongsToHotel;
 use App\Models\Concerns\LogsActivity;
 use Database\Factories\RoomFactory;
@@ -32,6 +33,8 @@ class Room extends Model
             'room_type_id' => 'integer',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'housekeeping_status' => HousekeepingStatus::class,
+            'housekeeping_changed_at' => 'datetime',
         ];
     }
 
@@ -49,6 +52,14 @@ class Room extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(RoomAssignment::class);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function activityExcluded(): array
+    {
+        return ['housekeeping_changed_at', 'housekeeping_changed_by'];
     }
 
     public function activityLabel(): string
