@@ -23,4 +23,26 @@ return [
         'salutation' => 'See you soon, :hotel',
     ],
 
+    'billing' => [
+        'greeting' => 'Hello :name,',
+        'attached' => 'The document is attached as a PDF.',
+        'salutation' => 'Kind regards, :hotel',
+        'invoice' => [
+            'subject' => 'Invoice :number from :hotel',
+            'intro' => 'Please find invoice :number for :amount.',
+        ],
+        'credit_note' => [
+            'subject' => 'Credit note :number from :hotel',
+            'intro' => 'Please find credit note :number for :amount.',
+        ],
+        'receipt' => [
+            'subject' => 'Receipt :number from :hotel',
+            'intro' => 'Thank you for your payment of :amount for booking :number.',
+        ],
+        'refund' => [
+            'subject' => 'Refund receipt :number from :hotel',
+            'intro' => 'We have refunded :amount for booking :number.',
+        ],
+    ],
+
 ];

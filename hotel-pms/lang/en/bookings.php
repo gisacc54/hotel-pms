@@ -28,6 +28,8 @@ return [
         'room_cancelled' => 'This room was removed from the booking.',
         'stay_over' => 'This stay has ended.',
         'extend_after' => 'Choose a departure after :date.',
+        'balance_due' => ':amount is still owed. Take the payment first, or ask a manager to check the guest out with a balance.',
+        'balance_confirm' => ':amount is still owed. Confirm the check-out with an unpaid balance to continue.',
     ],
 
     'warnings' => [

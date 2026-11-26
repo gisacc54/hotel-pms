@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BedDouble, CalendarPlus, Check, ChevronRight, DoorOpen, Hotel, ListChecks, LogIn, LogOut, Percent, Sparkles, SprayCan, Tags, UserRound, Users } from 'lucide-react';
+import { BedDouble, CalendarPlus, Check, ChevronRight, DoorOpen, Hotel, ListChecks, LogIn, LogOut, Percent, ReceiptText, Sparkles, SprayCan, Tags, UserRound, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '../Components/Button';
 import StatusBadge from '../Components/StatusBadge';
@@ -413,6 +413,71 @@ function BookingList({ title, icon: Icon, rows, empty, extra, action }) {
     );
 }
 
+/** Guests who still owe money (FR-5.1): in the house or checked out today, largest balance first. */
+function UnpaidBalances({ rows }) {
+    const t = useT();
+    const fmt = useFormat();
+
+    return (
+        <section className="card today-list" style={{ marginTop: 14 }}>
+            <header className="card-head">
+                <div className="card-head-l">
+                    <ReceiptText size={16} strokeWidth={1.7} />
+                    <h2>{t('ui.dashboard.unpaid.title')}</h2>
+                    <span className="count-pill">{rows.length}</span>
+                </div>
+            </header>
+            {rows.length === 0 ? (
+                <div className="empty">
+                    <Sparkles size={20} strokeWidth={1.6} />
+                    <span>{t('ui.dashboard.unpaid.empty')}</span>
+                </div>
+            ) : (
+                <div className="table-wrap">
+                    <table className="data">
+                        <thead>
+                            <tr>
+                                <th>{t('ui.bookings.fields.guest')}</th>
+                                <th>{t('ui.bookings.fields.status')}</th>
+                                <th>{t('ui.bookings.fields.departure')}</th>
+                                <th className="num">{t('ui.dashboard.unpaid.balance')}</th>
+                                <th className="th-actions" />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row) => (
+                                <tr key={row.id}>
+                                    <td>
+                                        <Link href={`/admin/bookings/${row.id}`} className="id-cell">
+                                            <span className="avatar">{initials(row.guest)}</span>
+                                            <span className="id-cell-text">
+                                                <span className="id-cell-name">{row.guest}</span>
+                                                <span className="id-cell-sub mono">{row.number}</span>
+                                            </span>
+                                        </Link>
+                                    </td>
+                                    <td>
+                                        <StatusBadge value={row.status} map="booking_status" />
+                                    </td>
+                                    <td>{fmt.stayDate(row.departure, { weekday: 'short', day: 'numeric', month: 'short' })}</td>
+                                    <td className="num">
+                                        <b>{fmt.money(row.balance)}</b>
+                                    </td>
+                                    <td>
+                                        <Button variant="ghost" className="today-act" href={`/admin/bookings/${row.id}/bill`}>
+                                            <ReceiptText size={14} strokeWidth={1.8} /> {t('ui.dashboard.unpaid.open')}
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </section>
+    );
+}
+
 function RoomsToClean({ rooms }) {
     const t = useT();
     const fmt = useFormat();
@@ -507,7 +572,7 @@ function ActivityFeed({ entries }) {
  * tonight", the day's arrivals, departures and in-house guests, rooms to clean and recent
  * booking activity.
  */
-export default function Dashboard({ today, checkOutTime, roomsToClean, activity, setup }) {
+export default function Dashboard({ today, checkOutTime, unpaid, roomsToClean, activity, setup }) {
     const t = useT();
     const fmt = useFormat();
     const can = useCan();
@@ -569,6 +634,7 @@ export default function Dashboard({ today, checkOutTime, roomsToClean, activity,
                             action={() => null}
                         />
                     </div>
+                    {unpaid ? <UnpaidBalances rows={unpaid} /> : null}
                 </>
             ) : null}
 

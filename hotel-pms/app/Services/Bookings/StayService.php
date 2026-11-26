@@ -15,6 +15,8 @@ use App\Models\RatePlan;
 use App\Models\Room;
 use App\Models\RoomAssignment;
 use App\Models\User;
+use App\Services\Billing\FolioStatement;
+use App\Services\Billing\FolioStatements;
 use App\Services\Guests\GuestDocumentService;
 use App\Services\Guests\GuestService;
 use App\Services\Housekeeping\RoomStatusService;
@@ -52,6 +54,7 @@ final class StayService
         private readonly RoomStatusService $roomStatus,
         private readonly ActivityLogger $activity,
         private readonly HotelClock $clock,
+        private readonly FolioStatements $statements,
     ) {}
 
     /**
@@ -212,14 +215,16 @@ final class StayService
     }
 
     /**
-     * Check a guest out (FR-5.4). Before the departure date it is an early departure: the nights
-     * from today on are released and no longer charged. The rooms become dirty.
+     * Check a guest out (FR-5.4, FR-5.5). Before the departure date it is an early departure: the
+     * nights from today on are released and no longer charged. A balance still owed then blocks
+     * the check-out unless the user may check out with a balance and confirms it ($allowBalance).
+     * The rooms become dirty.
      *
      * @throws BookingNotChangeable
      */
-    public function checkOut(Booking $booking, User $actor): Booking
+    public function checkOut(Booking $booking, User $actor, bool $allowBalance = false): Booking
     {
-        return $this->bookings->locked($booking, function (Booking $booking) use ($actor): Booking {
+        return $this->bookings->locked($booking, function (Booking $booking) use ($actor, $allowBalance): Booking {
             $this->ensureStatus($booking, BookingStatus::CheckedIn);
             $today = $this->clock->today();
             $plannedDeparture = $booking->departure->toDateString();
@@ -227,13 +232,27 @@ final class StayService
             $rooms = $booking->rooms()->where('status', BookingRoomStatus::Active->value)->get();
             $used = $this->usedRooms($rooms, $today->toDateString());
 
-            $apply = function () use ($booking, $rooms, $today, $early, $plannedDeparture, $used, $actor): void {
+            $apply = function () use ($booking, $rooms, $today, $early, $plannedDeparture, $used, $actor, $allowBalance): void {
                 if ($early) {
                     foreach ($rooms as $bookingRoom) {
                         $this->shorten($booking, $bookingRoom, max($today->toDateString(), $bookingRoom->arrival->addDay()->toDateString()));
                     }
 
                     $this->refreshSummary($booking);
+                }
+
+                $balance = Money::sum(array_map(fn (FolioStatement $statement): Money => $statement->balance(), $this->statements->forBooking($booking)), $booking->currency);
+
+                if ($balance->isPositive()) {
+                    $amount = ['amount' => $balance->format($booking->hotel->locale)];
+
+                    if (! $actor->can(Permission::CheckOutWithBalance)) {
+                        throw BookingNotChangeable::because('balance_due', $amount);
+                    }
+
+                    if (! $allowBalance) {
+                        throw BookingNotChangeable::because('balance_confirm', $amount);
+                    }
                 }
 
                 $booking->forceFill(['status' => BookingStatus::CheckedOut, 'checked_out_at' => now(), 'checked_out_by' => $actor->id])->save();
@@ -246,6 +265,7 @@ final class StayService
                     'rooms' => $used->pluck('number')->all(),
                     'early_departure' => $early,
                     'planned_departure' => $plannedDeparture,
+                    'balance' => $balance->isPositive() ? $balance->toDecimal() : null,
                 ], actor: $actor);
             };
 

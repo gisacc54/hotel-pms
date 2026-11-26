@@ -11,6 +11,7 @@ use App\Models\BookingRoom;
 use App\Models\Guest;
 use App\Models\GuestDocument;
 use App\Models\Hotel;
+use App\Models\PaymentMethod;
 use App\Models\RatePlan;
 use App\Models\Room;
 use App\Models\RoomAssignment;
@@ -78,6 +79,16 @@ class StayTest extends TestCase
     private function booking(string $arrival = '2026-12-03', string $departure = '2026-12-05', ?RatePlan $plan = null): Booking
     {
         return $this->book($this->hotel, [$this->roomLine($plan ?? $this->roomOnly, $arrival, $departure)], ['guest' => ['first_name' => 'Amina', 'last_name' => 'Juma', 'email' => 'amina@example.com']]);
+    }
+
+    /**
+     * Pay on the booking's main bill as the current user, the way the front desk does.
+     */
+    private function pay(Booking $booking, string $amount): void
+    {
+        $method = PaymentMethod::factory()->for($this->hotel)->create(['name' => 'Cash '.$amount]);
+
+        $this->post("/admin/bookings/{$booking->id}/payments", ['payment_method_id' => $method->id, 'amount' => $amount])->assertSessionHasNoErrors();
     }
 
     private function bookingRoom(Booking $booking): BookingRoom
@@ -234,13 +245,14 @@ class StayTest extends TestCase
         $this->later('2026-12-05 08:00:00');
 
         $this->get("/admin/bookings/{$booking->id}")->assertInertia(fn (Assert $page) => $page->where('stay.early_departure', false));
+        $this->pay($booking, '330000');
         $this->post("/admin/bookings/{$booking->id}/check-out")->assertSessionHasNoErrors()->assertSessionHas('success');
 
         $booking->refresh();
         $this->assertSame(['checked_out', '2026-12-05', '330000.00'], [$booking->status->value, $booking->departure->toDateString(), $booking->total_amount]);
         $this->assertSame('dirty', $this->clean->fresh()->housekeeping_status->value);
         $this->assertSame(['status' => 'clean'], ActivityLog::query()->where('event', 'room_status.changed')->sole()->old_values);
-        $this->assertEquals(['rooms' => ['101'], 'early_departure' => false, 'planned_departure' => '2026-12-05'], ActivityLog::query()->where('event', 'booking.checked_out')->sole()->properties);
+        $this->assertEquals(['rooms' => ['101'], 'early_departure' => false, 'planned_departure' => '2026-12-05', 'balance' => null], ActivityLog::query()->where('event', 'booking.checked_out')->sole()->properties);
 
         $this->post("/admin/bookings/{$booking->id}/check-out")->assertSessionHas('error');
     }
@@ -252,7 +264,9 @@ class StayTest extends TestCase
         $this->later('2026-12-05 08:00:00');
         $this->assertSame(1, $this->available($this->double, '2026-12-05'));
 
-        $this->post("/admin/bookings/{$booking->id}/check-out")->assertSessionHasNoErrors();
+        // The two nights used are what is owed: paying them settles the bill once the rest is released.
+        $this->pay($booking, '330000');
+        $this->post("/admin/bookings/{$booking->id}/check-out")->assertSessionHasNoErrors()->assertSessionHas('success');
 
         $booking->refresh();
         $bookingRoom = $this->bookingRoom($booking);

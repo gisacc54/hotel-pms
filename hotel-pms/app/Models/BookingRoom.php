@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One room of a booking (FR-4.13): its type and rate plan, its own dates and guests, and the
- * price of its nights. Rooms are held through room_assignments segments (rule 8). Never deleted.
+ * price of its nights. Rooms are held through room_assignments segments (rule 8). Its nights are
+ * charged to the bill it is routed to (folio_id; none = the main bill, FR-7.12). Never deleted.
  */
 #[DateFormat('Y-m-d H:i:sP')]
 class BookingRoom extends Model
@@ -30,6 +31,7 @@ class BookingRoom extends Model
     {
         return [
             'booking_id' => 'integer',
+            'folio_id' => 'integer',
             'position' => 'integer',
             'room_type_id' => 'integer',
             'rate_plan_id' => 'integer',
@@ -51,6 +53,16 @@ class BookingRoom extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    /**
+     * The bill its nights are charged to, when not the main bill.
+     *
+     * @return BelongsTo<Folio, $this>
+     */
+    public function folio(): BelongsTo
+    {
+        return $this->belongsTo(Folio::class);
     }
 
     /**

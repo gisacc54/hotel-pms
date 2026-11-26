@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    BarChart3,
     BedDouble,
     CalendarDays,
     CalendarX,
@@ -9,10 +10,12 @@ import {
     ChartGantt,
     History,
     Hotel,
+    Landmark,
     LayoutDashboard,
     NotebookTabs,
     PanelLeft,
     Percent,
+    ReceiptText,
     Settings,
     SlidersHorizontal,
     SunSnow,
@@ -50,6 +53,14 @@ const NAV_ITEMS = [
             { key: 'extras', href: '/admin/extras', icon: Coffee, permission: 'rate_plans.manage' },
             { key: 'taxes', href: '/admin/taxes', icon: Percent, permission: 'taxes.manage' },
             { key: 'payment_methods', href: '/admin/payment-methods', icon: Wallet, permission: 'hotel_settings.manage' },
+        ],
+    },
+    {
+        key: 'reports',
+        icon: BarChart3,
+        children: [
+            { key: 'end_of_day', href: '/admin/reports/end-of-day', icon: ReceiptText, permission: 'reports.view_daily_lists' },
+            { key: 'ota_payouts', href: '/admin/reports/ota-payouts', icon: Landmark, permission: 'reports.view' },
         ],
     },
     { key: 'users', href: '/admin/users', icon: Users, permission: 'users.manage' },
@@ -109,7 +120,7 @@ function breadcrumbs(t, item, path) {
     crumbs.push({ label: t(`ui.nav.${item.key}`), href: landing });
 
     if (path !== landing && path !== item.href) {
-        const sub = path.endsWith('/create') ? 'create' : path.endsWith('/edit') ? 'edit' : path.endsWith('/check-in') ? 'check_in' : 'details';
+        const sub = path.endsWith('/create') ? 'create' : path.endsWith('/edit') ? 'edit' : path.endsWith('/check-in') ? 'check_in' : path.endsWith('/bill') ? 'bill' : 'details';
         crumbs.push({ label: t(`ui.crumbs.${sub}`) });
     }
 

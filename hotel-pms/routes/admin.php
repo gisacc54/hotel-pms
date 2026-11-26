@@ -5,6 +5,13 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\NewPasswordController;
 use App\Http\Controllers\Admin\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Admin\Billing\BillController;
+use App\Http\Controllers\Admin\Billing\ChargeController;
+use App\Http\Controllers\Admin\Billing\FolioController;
+use App\Http\Controllers\Admin\Billing\InvoiceController;
+use App\Http\Controllers\Admin\Billing\OtaPayoutController;
+use App\Http\Controllers\Admin\Billing\PaymentController;
+use App\Http\Controllers\Admin\Billing\ReceiptController;
 use App\Http\Controllers\Admin\Bookings\BookingCancellationController;
 use App\Http\Controllers\Admin\Bookings\BookingChangeController;
 use App\Http\Controllers\Admin\Bookings\BookingConfirmationController;
@@ -22,6 +29,8 @@ use App\Http\Controllers\Admin\Guests\GuestSearchController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProfilePasswordController;
 use App\Http\Controllers\Admin\RatePlanController;
+use App\Http\Controllers\Admin\Reports\EndOfDayController;
+use App\Http\Controllers\Admin\Reports\OtaPayoutReportController;
 use App\Http\Controllers\Admin\RoomBlockController;
 use App\Http\Controllers\Admin\RoomChartController;
 use App\Http\Controllers\Admin\RoomController;
@@ -114,6 +123,55 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('bookings', [BookingController::class, 'index'])->name('bookings.index');
             Route::get('bookings/{booking}', [BookingController::class, 'show'])->whereNumber('booking')->name('bookings.show');
         });
+
+        // Billing (FR-7.x): bills, invoices and receipts are seen with bookings.view; payments and
+        // documents need payments.record, refunds payments.refund, corrections payments.reverse,
+        // extras and split bills bookings.manage, discounts discounts.give.
+        Route::middleware('can:'.Permission::ViewBookings->value)->group(function (): void {
+            Route::get('bookings/{booking}/bill', [BillController::class, 'show'])->whereNumber('booking')->name('bookings.bill');
+            Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->whereNumber('invoice')->name('invoices.show');
+            Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->whereNumber('invoice')->name('invoices.pdf');
+            Route::get('payments/{payment}/receipt', [ReceiptController::class, 'show'])->whereNumber('payment')->name('payments.receipt');
+            Route::get('payments/{payment}/receipt/pdf', [ReceiptController::class, 'pdf'])->whereNumber('payment')->name('payments.receipt.pdf');
+        });
+        Route::middleware('can:'.Permission::RecordPayments->value)->group(function (): void {
+            Route::post('bookings/{booking}/payments', [PaymentController::class, 'store'])->whereNumber('booking')->name('bookings.payments.store');
+            Route::post('folios/{folio}/invoices', [InvoiceController::class, 'store'])->whereNumber('folio')->name('folios.invoices.store');
+            Route::post('invoices/{invoice}/email', [InvoiceController::class, 'email'])->whereNumber('invoice')->name('invoices.email');
+            Route::post('payments/{payment}/receipt/email', [ReceiptController::class, 'email'])->whereNumber('payment')->name('payments.receipt.email');
+            Route::post('bookings/{booking}/ota-payouts', [OtaPayoutController::class, 'store'])->whereNumber('booking')->name('bookings.ota_payouts.store');
+        });
+        Route::post('payments/{payment}/refund', [PaymentController::class, 'refund'])
+            ->whereNumber('payment')
+            ->middleware('can:'.Permission::RefundPayments->value)
+            ->name('payments.refund');
+        Route::middleware('can:'.Permission::ReversePayments->value)->group(function (): void {
+            Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->whereNumber('payment')->name('payments.reverse');
+            Route::post('invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->whereNumber('invoice')->name('invoices.credit');
+            Route::post('ota-payouts/{payout}/reverse', [OtaPayoutController::class, 'reverse'])->whereNumber('payout')->name('ota_payouts.reverse');
+        });
+        Route::middleware('can:'.Permission::ManageBookings->value)->group(function (): void {
+            Route::post('bookings/{booking}/extras', [ChargeController::class, 'extra'])->whereNumber('booking')->name('bookings.extras.store');
+            Route::post('folio-lines/{line}/reverse', [ChargeController::class, 'reverse'])->whereNumber('line')->name('folio_lines.reverse');
+            Route::post('folio-lines/{line}/move', [ChargeController::class, 'move'])->whereNumber('line')->name('folio_lines.move');
+            Route::post('bookings/{booking}/folios', [FolioController::class, 'store'])->whereNumber('booking')->name('bookings.folios.store');
+            Route::put('folios/{folio}', [FolioController::class, 'update'])->whereNumber('folio')->name('folios.update');
+            Route::patch('booking-rooms/{bookingRoom}/folio', [FolioController::class, 'route'])->whereNumber('bookingRoom')->name('booking_rooms.folio');
+        });
+        Route::post('bookings/{booking}/discounts', [ChargeController::class, 'discount'])
+            ->whereNumber('booking')
+            ->middleware('can:'.Permission::GiveDiscounts->value)
+            ->name('bookings.discounts.store');
+
+        // Reports: the end-of-day report is a daily list (FR-9.4); expected OTA payouts (FR-9.7) a report.
+        Route::middleware('can:'.Permission::ViewDailyLists->value)->group(function (): void {
+            Route::get('reports/end-of-day', [EndOfDayController::class, 'index'])->name('reports.end_of_day');
+            Route::get('reports/end-of-day/print', [EndOfDayController::class, 'print'])->name('reports.end_of_day.print');
+            Route::get('reports/end-of-day/pdf', [EndOfDayController::class, 'pdf'])->name('reports.end_of_day.pdf');
+        });
+        Route::get('reports/ota-payouts', [OtaPayoutReportController::class, 'index'])
+            ->middleware('can:'.Permission::ViewReports->value)
+            ->name('reports.ota_payouts');
 
         // Guests (FR-6.1–6.5): seen with bookings.view, changed with bookings.manage.
         Route::middleware('can:'.Permission::ManageBookings->value)->group(function (): void {

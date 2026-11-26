@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Bookings;
 
 use App\Enums\DocumentType;
 use App\Enums\Permission;
+use App\Http\Requests\Admin\Billing\StorePaymentRequest;
 use App\Models\Booking;
 use App\Support\Hotel\CurrentHotel;
 use App\Support\Intl;
@@ -12,14 +13,15 @@ use Illuminate\Validation\Rule;
 
 /**
  * Check-in (FR-5.2, FR-5.3): the guest's confirmed details, a new ID document or an existing one
- * to verify, the room for each booked room (booking room id => room id) and, for a room that is
- * not clean, the manager's override.
+ * to verify, the room for each booked room (booking room id => room id), for a room that is not
+ * clean the manager's override, and optionally the deposit taken (payments.record).
  */
 class CheckInRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return (bool) $this->user()?->can(Permission::CheckInOut);
+        return (bool) $this->user()?->can(Permission::CheckInOut)
+            && ($this->input('deposit') === null || $this->user()->can(Permission::RecordPayments));
     }
 
     protected function prepareForValidation(): void
@@ -28,6 +30,7 @@ class CheckInRequest extends FormRequest
         $upper = fn (mixed $value): mixed => is_string($value) && trim($value) !== '' ? strtoupper(trim($value)) : null;
         $guest = is_array($this->guest) ? $this->guest : [];
         $document = is_array($this->document) ? $this->document : null;
+        $deposit = is_array($this->deposit) ? $this->deposit : null;
 
         $this->merge([
             'guest' => [
@@ -51,6 +54,13 @@ class CheckInRequest extends FormRequest
             'verify_document_id' => $trim($this->verify_document_id),
             'rooms' => is_array($this->rooms) ? array_filter($this->rooms, fn (mixed $room): bool => $room !== null && $room !== '') : [],
             'override' => $this->boolean('override'),
+            'deposit' => $deposit === null || $trim($deposit['amount'] ?? null) === null ? null : [
+                'payment_method_id' => $deposit['payment_method_id'] ?? null,
+                'amount' => $trim($deposit['amount']),
+                'currency' => $upper($deposit['currency'] ?? null),
+                'reference' => $trim($deposit['reference'] ?? null),
+                'is_vcc' => filter_var($deposit['is_vcc'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            ],
         ]);
     }
 
@@ -85,6 +95,8 @@ class CheckInRequest extends FormRequest
             'rooms' => ['array'],
             'rooms.*' => ['integer', Rule::exists('rooms', 'id')->where('hotel_id', $hotelId)->where('is_active', true)],
             'override' => ['boolean'],
+            'deposit' => ['nullable', 'array'],
+            ...($this->input('deposit') === null ? [] : StorePaymentRequest::paymentRules($this->input('deposit.currency'), $booking->isOta(), 'deposit.')),
         ];
     }
 }

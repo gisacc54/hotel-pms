@@ -17,8 +17,9 @@ use Inertia\Response;
 
 /**
  * Today (FR-5.1): the front desk's day for staff who see bookings (with the hotel's check-out
- * time, "H:i"), the rooms to clean for housekeeping, and the hotel's setup progress for admins
- * until it is complete. Each part is sent only to users whose permissions allow it.
+ * time, "H:i", and the guests who still owe money), the rooms to clean for housekeeping, and the
+ * hotel's setup progress for admins until it is complete. Each part is sent only to users whose
+ * permissions allow it.
  */
 class DashboardController extends Controller
 {
@@ -31,6 +32,7 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'today' => $seesBookings ? $board->bookings() : null,
             'checkOutTime' => $seesBookings ? substr((string) $hotel->check_out_time, 0, 5) : null,
+            'unpaid' => $seesBookings ? $board->unpaidBalances() : null,
             'roomsToClean' => $seesBookings || $user->can(Permission::UpdateRoomStatus) ? $board->roomsToClean() : null,
             'activity' => $seesBookings ? $board->recentActivity() : null,
             'setup' => [

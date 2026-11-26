@@ -15,11 +15,11 @@ use App\Models\Guest;
 use App\Models\RatePlan;
 use App\Models\RoomAssignment;
 use App\Models\RoomType;
+use App\Services\Billing\FolioStatement;
+use App\Services\Billing\FolioStatements;
 use App\Services\Bookings\BookingService;
 use App\Services\Bookings\CancellationFees;
 use App\Services\Bookings\StayService;
-use App\Services\Pricing\TaxCalculator;
-use App\Services\Pricing\TaxRules;
 use App\Support\Hotel\HotelClock;
 use App\Support\Intl;
 use App\Support\Money\Money;
@@ -121,7 +121,7 @@ class BookingController extends Controller
         return redirect()->route('admin.bookings.show', $booking)->with('success', __('flash.booking_created', ['number' => $booking->number]));
     }
 
-    public function show(Request $request, Booking $booking, TaxCalculator $taxes, TaxRules $taxRules, CancellationFees $fees, HotelClock $clock, StayService $stays): Response
+    public function show(Request $request, Booking $booking, FolioStatements $statements, CancellationFees $fees, HotelClock $clock, StayService $stays): Response
     {
         $booking->load(['guest', 'creator:id,name', 'rooms.roomType:id,name,code', 'rooms.ratePlan:id,name,code,meal_plan,cancellation_policy_id', 'rooms.nights']);
         $user = $request->user();
@@ -130,7 +130,6 @@ class BookingController extends Controller
         $today = $clock->today()->toDateString();
         $canAssign = $confirmed && $user->can(Permission::ManageBookings);
         $canMove = $inHouse && $user->can(Permission::CheckInOut);
-        $rules = $taxRules->forRooms();
         $assignments = RoomAssignment::query()
             ->whereIn('booking_room_id', $booking->rooms->modelKeys())
             ->whereNull('released_at')
@@ -139,9 +138,8 @@ class BookingController extends Controller
             ->get()
             ->groupBy('booking_room_id');
 
-        $rooms = $booking->rooms->map(function (BookingRoom $room) use ($taxes, $rules, $assignments, $booking, $stays, $today, $canAssign, $canMove): array {
-            $nights = $room->nights->map(fn ($night): Money => Money::of($night->price, $booking->currency))->all();
-            $breakdown = $nights === [] ? null : $taxes->forStay($nights, $rules, $room->adults + $room->children);
+        $rooms = $booking->rooms->map(function (BookingRoom $room) use ($assignments, $booking, $stays, $today, $canAssign, $canMove): array {
+            $breakdown = $room->nights->isEmpty() ? null : self::nightTaxes($room, $booking->currency);
 
             return [
                 'id' => $room->id,
@@ -156,7 +154,7 @@ class BookingController extends Controller
                 'infants' => $room->infants,
                 'amount' => $room->amount,
                 'nights' => $room->nights->map(fn ($night): array => ['date' => $night->date->toDateString(), 'price' => $night->price])->all(),
-                'taxes' => $breakdown?->toArray(),
+                'taxes' => $breakdown,
                 'assignments' => ($assignments->get($room->id) ?? collect())->map(fn (RoomAssignment $assignment): array => [
                     'id' => $assignment->id,
                     'room' => ['id' => $assignment->room->id, 'number' => $assignment->room->number, 'housekeeping_status' => $assignment->room->housekeeping_status->value],
@@ -170,6 +168,8 @@ class BookingController extends Controller
         })->values();
 
         $active = $rooms->where('status', 'active');
+        $bills = $statements->forBooking($booking);
+        $billSum = fn (callable $value): string => Money::sum(array_map($value, $bills), $booking->currency)->toDecimal();
         $sum = fn (string $key): string => Money::sum($active->map(fn (array $room): Money => Money::of($room['taxes'][$key] ?? '0', $booking->currency))->all(), $booking->currency)->toDecimal();
         $events = Arr::dot((array) __('activity.events'));
 
@@ -218,6 +218,13 @@ class BookingController extends Controller
                 'added_taxes' => $sum('added'),
                 'total' => Money::of($booking->total_amount, $booking->currency)->plus(Money::of($sum('added'), $booking->currency))->toDecimal(),
             ],
+            'bill' => [
+                'count' => count($bills),
+                'total' => $billSum(fn (FolioStatement $statement): Money => $statement->total()),
+                'prepaid' => $billSum(fn (FolioStatement $statement): Money => $statement->prepaid()),
+                'paid' => $billSum(fn (FolioStatement $statement): Money => $statement->paid()),
+                'balance' => $billSum(fn (FolioStatement $statement): Money => $statement->balance()),
+            ],
             'history' => ActivityLog::query()->with('user:id,name')
                 ->where('subject_type', 'booking')->where('subject_id', $booking->id)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get()
@@ -244,6 +251,8 @@ class BookingController extends Controller
                 'mark_no_show' => $confirmed && $today >= $booking->arrival->toDateString() && $user->can(Permission::CancelBookings),
                 'check_in' => $confirmed && $today >= $booking->arrival->toDateString() && $today < $booking->departure->toDateString() && $user->can(Permission::CheckInOut),
                 'check_out' => $inHouse && $user->can(Permission::CheckInOut),
+                'check_out_with_balance' => $user->can(Permission::CheckOutWithBalance),
+                'record_payments' => $user->can(Permission::RecordPayments),
                 'assign_room' => $canAssign,
                 'move_room' => $canMove,
                 'extend' => $inHouse && $user->can(Permission::ManageBookings),
@@ -274,6 +283,28 @@ class BookingController extends Controller
             'sourceOptions' => array_values(array_filter(BookingSource::options(), fn (array $option): bool => $option['value'] !== BookingSource::Ota->value)),
             'countries' => collect(Intl::countries())->map(fn (string $name, string $code): array => ['value' => $code, 'label' => $name])->values()->all(),
             'range' => ['today' => $clock->today()->toDateString(), 'last_departure' => $clock->horizonEnd()->addDay()->toDateString()],
+        ];
+    }
+
+    /**
+     * A room's nights with the taxes they were priced with, in the shape of TaxBreakdown::toArray().
+     *
+     * @return array{price: string, net: string, included: string, added: string, total: string, lines: list<array{tax_id: int, name: string, inclusive: bool, amount: string}>}
+     */
+    private static function nightTaxes(BookingRoom $room, string $currency): array
+    {
+        $sum = fn (string $column): Money => Money::sum($room->nights->map(fn ($night): Money => Money::of((string) $night->{$column}, $currency))->all(), $currency);
+        $price = $sum('price');
+        $included = $sum('tax_included');
+        $added = $sum('tax_added');
+
+        return [
+            'price' => $price->toDecimal(),
+            'net' => $price->minus($included)->toDecimal(),
+            'included' => $included->toDecimal(),
+            'added' => $added->toDecimal(),
+            'total' => $price->plus($added)->toDecimal(),
+            'lines' => FolioStatements::sumTaxes($room->nights->map(fn ($night): array => $night->taxes ?? [])->all(), $currency),
         ];
     }
 }

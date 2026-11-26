@@ -6,7 +6,11 @@ use App\Enums\AdjustmentType;
 use App\Enums\BulkOperation;
 use App\Enums\CancellationFeeType;
 use App\Enums\ExtraPricingMode;
+use App\Enums\FolioLineType;
+use App\Enums\InvoiceType;
 use App\Enums\MealPlan;
+use App\Enums\OtaPayoutKind;
+use App\Enums\PaymentKind;
 use App\Enums\PaymentMethodType;
 use App\Enums\Permission;
 use App\Enums\PricingMode;
@@ -107,7 +111,7 @@ class TranslationKeysTest extends TestCase
             $keys[] = "ui.nav.{$item}";
         }
 
-        foreach (['create', 'edit', 'details'] as $crumb) {
+        foreach (['create', 'edit', 'details', 'check_in', 'bill'] as $crumb) {
             $keys[] = "ui.crumbs.{$crumb}";
         }
 
@@ -232,6 +236,7 @@ class TranslationKeysTest extends TestCase
             ...Role::cases(), ...Permission::cases(), ...UserStatus::cases(), ...MealPlan::cases(), ...PricingMode::cases(),
             ...AdjustmentType::cases(), ...CancellationFeeType::cases(), ...TaxCalculation::cases(), ...TaxBasis::cases(),
             ...ExtraPricingMode::cases(), ...PaymentMethodType::cases(), ...RateField::cases(), ...BulkOperation::cases(),
+            ...PaymentKind::cases(), ...FolioLineType::cases(), ...InvoiceType::cases(), ...OtaPayoutKind::cases(),
         ];
 
         foreach ($enums as $case) {

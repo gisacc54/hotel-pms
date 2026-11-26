@@ -18,6 +18,8 @@ use App\Notifications\BookingConfirmation;
 use App\Services\Guests\GuestService;
 use App\Services\Inventory\InventoryTransaction;
 use App\Services\Inventory\NoAvailability;
+use App\Services\Pricing\TaxCalculator;
+use App\Services\Pricing\TaxRules;
 use App\Support\Activity\ActivityLogger;
 use App\Support\Hotel\HotelClock;
 use App\Support\Money\Money;
@@ -44,6 +46,8 @@ final class BookingService
         private readonly GuestService $guests,
         private readonly ActivityLogger $activity,
         private readonly HotelClock $clock,
+        private readonly TaxCalculator $taxes,
+        private readonly TaxRules $taxRules,
     ) {}
 
     /**
@@ -296,25 +300,39 @@ final class BookingService
     }
 
     /**
+     * Nights with their price and the taxes they are priced with (FR-7.1): each night is taxed on
+     * its own with the hotel's current room taxes, per-stay taxes on the room's first night only,
+     * so the bill never changes when the tax setup changes later.
+     *
      * @param  list<array{date: string, price: Money, adults: int}>  $nights
      */
     public function writeNights(Booking $booking, BookingRoom $bookingRoom, array $nights, string $currency): void
     {
         $now = now();
+        $rules = $this->taxRules->forRooms();
+        $persons = $bookingRoom->adults + $bookingRoom->children;
+        $arrival = $bookingRoom->arrival->toDateString();
 
-        DB::table('booking_room_nights')->insert(array_map(fn (array $night): array => [
-            'hotel_id' => $booking->hotel_id,
-            'booking_id' => $booking->id,
-            'booking_room_id' => $bookingRoom->id,
-            'date' => $night['date'],
-            'room_type_id' => $bookingRoom->room_type_id,
-            'rate_plan_id' => $bookingRoom->rate_plan_id,
-            'adults' => $night['adults'],
-            'price' => $night['price']->toDecimal(),
-            'currency' => $currency,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ], $nights));
+        DB::table('booking_room_nights')->insert(array_map(function (array $night) use ($booking, $bookingRoom, $currency, $now, $rules, $persons, $arrival): array {
+            $taxes = $this->taxes->forLine($night['price'], $rules, $persons, $night['date'] === $arrival);
+
+            return [
+                'hotel_id' => $booking->hotel_id,
+                'booking_id' => $booking->id,
+                'booking_room_id' => $bookingRoom->id,
+                'date' => $night['date'],
+                'room_type_id' => $bookingRoom->room_type_id,
+                'rate_plan_id' => $bookingRoom->rate_plan_id,
+                'adults' => $night['adults'],
+                'price' => $night['price']->toDecimal(),
+                'tax_included' => $taxes->includedTotal()->toDecimal(),
+                'tax_added' => $taxes->addedTotal()->toDecimal(),
+                'taxes' => json_encode($taxes->toArray()['lines']),
+                'currency' => $currency,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }, $nights));
     }
 
     /**

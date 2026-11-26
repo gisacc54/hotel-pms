@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRightLeft, BedDouble, Ban, CalendarCog, CalendarPlus, DoorOpen, LogIn, LogOut, Mail, NotebookPen, Printer, UserRound, UserX } from 'lucide-react';
+import { ArrowRightLeft, BedDouble, Ban, CalendarCog, CalendarPlus, DoorOpen, LogIn, LogOut, Mail, NotebookPen, Printer, ReceiptText, UserRound, UserX, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import Button from '../../Components/Button';
 import { Field } from '../../Components/Field';
@@ -122,13 +122,25 @@ function CancelDialog({ open, onClose, booking, fee, reasonRequired, noShow = fa
     );
 }
 
-function CheckOutDialog({ open, onClose, booking, guest, early }) {
+/**
+ * Check-out (FR-5.4, FR-5.5): the balance still owed is shown; it blocks the check-out unless the
+ * user may check out with a balance and confirms it. The server applies the same rule (after an
+ * early departure has taken the unused nights off the bill).
+ */
+function CheckOutDialog({ open, onClose, booking, guest, early, bill, canOverride }) {
     const t = useT();
     const fmt = useFormat();
     const [processing, setProcessing] = useState(false);
+    const [allowBalance, setAllowBalance] = useState(false);
+    const owes = !isZero(bill.balance) && !bill.balance.startsWith('-');
+    const blocked = owes && !early && (!canOverride || !allowBalance);
 
     const confirm = () =>
-        router.post(`/admin/bookings/${booking.id}/check-out`, {}, { preserveScroll: true, onStart: () => setProcessing(true), onFinish: () => setProcessing(false), onSuccess: onClose });
+        router.post(
+            `/admin/bookings/${booking.id}/check-out`,
+            { allow_balance: allowBalance },
+            { preserveScroll: true, onStart: () => setProcessing(true), onFinish: () => setProcessing(false), onSuccess: onClose },
+        );
 
     return (
         <Modal
@@ -141,7 +153,7 @@ function CheckOutDialog({ open, onClose, booking, guest, early }) {
                     <Button variant="ghost" onClick={onClose}>
                         {t('ui.actions.cancel')}
                     </Button>
-                    <Button onClick={confirm} disabled={processing}>
+                    <Button onClick={confirm} disabled={processing || blocked}>
                         <LogOut size={15} strokeWidth={1.8} /> {t('ui.stays.check_out')}
                     </Button>
                 </>
@@ -152,7 +164,37 @@ function CheckOutDialog({ open, onClose, booking, guest, early }) {
                     <li>{t('ui.stays.early_departure', { date: fmt.stayDate(booking.departure) })}</li>
                 </ul>
             ) : null}
-            <p className="form-note">{t('ui.stays.balance_later')}</p>
+            <div className="quote-total">
+                <div>
+                    <span>{t('ui.billing.totals.total')}</span>
+                    <span>{fmt.money(bill.total, booking.currency)}</span>
+                </div>
+                <div>
+                    <span>{t('ui.billing.totals.paid')}</span>
+                    <span>{fmt.money(bill.paid, booking.currency)}</span>
+                </div>
+                <div className="is-total">
+                    <span>{t('ui.billing.totals.balance')}</span>
+                    <span>{fmt.money(owes ? bill.balance : '0', booking.currency)}</span>
+                </div>
+            </div>
+            {owes ? (
+                <>
+                    <p className="form-note">{early ? t('ui.stays.balance_after_early') : canOverride ? t('ui.stays.balance_manager') : t('ui.stays.balance_blocked')}</p>
+                    <div className="chip-list">
+                        <Button variant="ghost" href={`/admin/bookings/${booking.id}/bill`}>
+                            <Wallet size={14} strokeWidth={1.8} /> {t('ui.stays.take_payment')}
+                        </Button>
+                    </div>
+                    {canOverride ? (
+                        <label className="chip-list" style={{ marginTop: 10, fontSize: 13 }}>
+                            <input type="checkbox" checked={allowBalance} onChange={(e) => setAllowBalance(e.target.checked)} /> {t('ui.stays.allow_balance')}
+                        </label>
+                    ) : null}
+                </>
+            ) : (
+                <p className="form-note">{t('ui.stays.bill_settled')}</p>
+            )}
         </Modal>
     );
 }
@@ -312,7 +354,7 @@ function RoomCard({ room, currency, numbered, actions }) {
  * with their nightly prices, totals, payment terms, notes and the full history from the activity
  * log. Changes, cancellation and check-in/out actions arrive with their own steps.
  */
-export default function BookingsShow({ booking, guest, rooms, totals, history, fees, can, stay, ratePlans }) {
+export default function BookingsShow({ booking, guest, rooms, totals, bill, history, fees, can, stay, ratePlans }) {
     const t = useT();
     const fmt = useFormat();
     const [dialog, setDialog] = useState(null);
@@ -344,26 +386,27 @@ export default function BookingsShow({ booking, guest, rooms, totals, history, f
                 title={guest.name}
                 subtitle={`${fmt.stayDate(booking.arrival)} – ${fmt.stayDate(booking.departure)} · ${t.choice('ui.bookings.nights', booking.nights, { count: fmt.number(booking.nights) })}`}
                 primaryAction={
-                    can.change_stay || can.check_in || can.check_out || menu.length > 0 ? (
-                        <div className="chip-list">
-                            {can.check_in ? (
-                                <Button href={`/admin/bookings/${booking.id}/check-in`}>
-                                    <LogIn size={15} strokeWidth={1.8} /> {t('ui.stays.check_in')}
-                                </Button>
-                            ) : null}
-                            {can.check_out ? (
-                                <Button onClick={() => setDialog('check_out')}>
-                                    <LogOut size={15} strokeWidth={1.8} /> {t('ui.stays.check_out')}
-                                </Button>
-                            ) : null}
-                            {can.change_stay ? (
-                                <Button variant="ghost" href={`/admin/bookings/${booking.id}/edit`}>
-                                    <CalendarCog size={15} strokeWidth={1.8} /> {t('ui.bookings.edit.action')}
-                                </Button>
-                            ) : null}
-                            {menu.length > 0 ? <RowMenu title={booking.number} subtitle={guest.name} items={menu} /> : null}
-                        </div>
-                    ) : null
+                    <div className="chip-list">
+                        {can.check_in ? (
+                            <Button href={`/admin/bookings/${booking.id}/check-in`}>
+                                <LogIn size={15} strokeWidth={1.8} /> {t('ui.stays.check_in')}
+                            </Button>
+                        ) : null}
+                        {can.check_out ? (
+                            <Button onClick={() => setDialog('check_out')}>
+                                <LogOut size={15} strokeWidth={1.8} /> {t('ui.stays.check_out')}
+                            </Button>
+                        ) : null}
+                        <Button variant="ghost" href={`/admin/bookings/${booking.id}/bill`}>
+                            <ReceiptText size={15} strokeWidth={1.8} /> {t('ui.billing.open')}
+                        </Button>
+                        {can.change_stay ? (
+                            <Button variant="ghost" href={`/admin/bookings/${booking.id}/edit`}>
+                                <CalendarCog size={15} strokeWidth={1.8} /> {t('ui.bookings.edit.action')}
+                            </Button>
+                        ) : null}
+                        {menu.length > 0 ? <RowMenu title={booking.number} subtitle={guest.name} items={menu} /> : null}
+                    </div>
                 }
             />
 
@@ -514,7 +557,41 @@ export default function BookingsShow({ booking, guest, rooms, totals, history, f
                             <div className="chip-list">
                                 <span className="kvchip">{t(`enums.payment_collect.${booking.payment_collect}`)}</span>
                             </div>
-                            <p className="form-note">{t('ui.bookings.billing_later')}</p>
+                        </div>
+                    </section>
+
+                    <section className="card">
+                        <header className="card-head">
+                            <div className="card-head-l">
+                                <ReceiptText size={16} strokeWidth={1.7} />
+                                <h2>{t('ui.billing.title')}</h2>
+                                {bill.count > 1 ? <span className="count-pill">{bill.count}</span> : null}
+                            </div>
+                        </header>
+                        <div className="card-pad">
+                            <div className="quote-total">
+                                <div>
+                                    <span>{t('ui.billing.totals.total')}</span>
+                                    <span>{fmt.money(bill.total, booking.currency)}</span>
+                                </div>
+                                {!isZero(bill.prepaid) ? (
+                                    <div>
+                                        <span>{t('ui.billing.totals.prepaid', { ota: booking.ota_name ?? 'OTA' })}</span>
+                                        <span>{fmt.money(bill.prepaid, booking.currency)}</span>
+                                    </div>
+                                ) : null}
+                                <div>
+                                    <span>{t('ui.billing.totals.paid')}</span>
+                                    <span>{fmt.money(bill.paid, booking.currency)}</span>
+                                </div>
+                                <div className="is-total">
+                                    <span>{bill.balance.startsWith('-') ? t('ui.billing.totals.credit') : t('ui.billing.totals.balance')}</span>
+                                    <span>{fmt.money(bill.balance.replace(/^-/, ''), booking.currency)}</span>
+                                </div>
+                            </div>
+                            <Button variant="ghost" href={`/admin/bookings/${booking.id}/bill`}>
+                                <ReceiptText size={14} strokeWidth={1.8} /> {t('ui.billing.open')}
+                            </Button>
                         </div>
                     </section>
 
@@ -538,7 +615,9 @@ export default function BookingsShow({ booking, guest, rooms, totals, history, f
                 <CancelDialog open={dialog === 'cancel'} onClose={() => setDialog(null)} booking={booking} fee={fees.cancel} reasonRequired={!can.cancel_without_reason} />
             ) : null}
             {can.mark_no_show && fees ? <CancelDialog open={dialog === 'no_show'} onClose={() => setDialog(null)} booking={booking} fee={fees.no_show} noShow /> : null}
-            {can.check_out ? <CheckOutDialog open={dialog === 'check_out'} onClose={() => setDialog(null)} booking={booking} guest={guest} early={stay.early_departure} /> : null}
+            {can.check_out ? (
+                <CheckOutDialog open={dialog === 'check_out'} onClose={() => setDialog(null)} booking={booking} guest={guest} early={stay.early_departure} bill={bill} canOverride={can.check_out_with_balance} />
+            ) : null}
             {roomDialog ? (
                 <RoomDialog
                     key={`${roomDialog.mode}-${roomDialog.room.id}`}

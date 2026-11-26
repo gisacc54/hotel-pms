@@ -5,7 +5,7 @@ import Button from '../../Components/Button';
 import ConfirmDialog from '../../Components/ConfirmDialog';
 import { Field } from '../../Components/Field';
 import FormFooter from '../../Components/FormFooter';
-import { ChipsField } from '../../Components/FormFields';
+import { ChipsField, TextAreaField } from '../../Components/FormFields';
 import FormSection from '../../Components/FormSection';
 import PageHeader from '../../Components/PageHeader';
 import AdminLayout from '../../Layouts/AdminLayout';
@@ -109,7 +109,16 @@ export default function HotelSettings({ settings, options, limits }) {
         check_out_time: settings.check_out_time ?? '11:00',
         session_timeout_minutes: String(settings.session_timeout_minutes ?? ''),
         weekend_nights: settings.weekend_nights ?? [5, 6],
+        invoice_number_format: settings.invoice_number_format ?? 'INV-{year}-{n}',
+        receipt_number_format: settings.receipt_number_format ?? 'RCT-{year}-{n}',
+        credit_note_number_format: settings.credit_note_number_format ?? 'CN-{year}-{n}',
+        document_footer: settings.document_footer ?? '',
+        second_currency: settings.second_currency ?? '',
+        exchange_rate: settings.exchange_rate ? String(settings.exchange_rate).replace(/\.?0+$/, '') : '',
+        discount_limit_percent: settings.discount_limit_percent ? String(settings.discount_limit_percent).replace(/\.?0+$/, '') : '0',
     });
+    // "INV-{year}-{n}" → "INV-2026-00001": what the next document number looks like.
+    const example = (format) => format.replaceAll('{year}', String(new Date().getFullYear())).replaceAll('{n}', '00001');
     const fmt = useFormat();
     const timezoneGroups = useMemo(() => groupTimezones(options.timezones), [options.timezones]);
     const fieldProps = { data, setData, errors };
@@ -243,7 +252,52 @@ export default function HotelSettings({ settings, options, limits }) {
                         />
                     </FormSection>
 
-                    <FormSection num="04" title={t('ui.hotel_settings.sections.security.title')} description={t('ui.hotel_settings.sections.security.description')}>
+                    <FormSection num="04" title={t('ui.hotel_settings.sections.billing.title')} description={t('ui.hotel_settings.sections.billing.description')}>
+                        {['invoice', 'receipt', 'credit_note'].map((type) => (
+                            <TextField
+                                key={type}
+                                name={`${type}_number_format`}
+                                label={t(`ui.hotel_settings.fields.${type}_number_format`)}
+                                hint={t('ui.hotel_settings.hints.number_format', { example: example(data[`${type}_number_format`]) })}
+                                required
+                                maxLength={30}
+                                {...fieldProps}
+                            />
+                        ))}
+                        <TextField
+                            name="discount_limit_percent"
+                            label={t('ui.hotel_settings.fields.discount_limit_percent')}
+                            hint={t('ui.hotel_settings.hints.discount_limit')}
+                            inputMode="decimal"
+                            required
+                            {...fieldProps}
+                        />
+                        <Field label={t('ui.hotel_settings.fields.second_currency')} error={errors.second_currency} hint={t('ui.hotel_settings.hints.second_currency')}>
+                            {(id, aria) => (
+                                <select id={id} value={data.second_currency} onChange={(e) => setData('second_currency', e.target.value)} {...aria}>
+                                    <option value="">{t('ui.hotel_settings.placeholders.no_second_currency')}</option>
+                                    {options.currencies.filter((currency) => currency.value !== data.currency).map((currency) => (
+                                        <option key={currency.value} value={currency.value}>
+                                            {currency.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                        </Field>
+                        {data.second_currency ? (
+                            <TextField
+                                name="exchange_rate"
+                                label={t('ui.hotel_settings.fields.exchange_rate', { second: data.second_currency, main: data.currency })}
+                                hint={t('ui.hotel_settings.hints.exchange_rate', { second: data.second_currency, main: data.currency })}
+                                inputMode="decimal"
+                                required
+                                {...fieldProps}
+                            />
+                        ) : null}
+                        <TextAreaField name="document_footer" label={t('ui.hotel_settings.fields.document_footer')} hint={t('ui.hotel_settings.hints.document_footer')} rows={3} maxLength={500} {...fieldProps} />
+                    </FormSection>
+
+                    <FormSection num="05" title={t('ui.hotel_settings.sections.security.title')} description={t('ui.hotel_settings.sections.security.description')}>
                         <TextField
                             name="session_timeout_minutes"
                             type="number"

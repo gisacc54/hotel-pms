@@ -10,8 +10,10 @@ use App\Models\Booking;
 use App\Models\BookingRoom;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Services\Billing\BillingTotals;
 use App\Services\Inventory\AvailabilityService;
 use App\Support\Hotel\HotelClock;
+use App\Support\Money\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -19,14 +21,15 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The front desk's day (FR-5.1): arrivals, departures and guests in the house, tonight's
- * occupancy per room type, rooms to clean and the latest booking activity, in the hotel's
- * calendar (rule 4).
+ * occupancy per room type, unpaid balances, rooms to clean and the latest booking activity, in
+ * the hotel's calendar (rule 4).
  */
 final class TodayBoard
 {
     public function __construct(
         private readonly HotelClock $clock,
         private readonly AvailabilityService $availability,
+        private readonly BillingTotals $billing,
     ) {}
 
     /**
@@ -124,6 +127,37 @@ final class TodayBoard
                 'user' => $entry->user?->name,
                 'created_at' => $entry->created_at?->toIso8601String(),
             ])->all();
+    }
+
+    /**
+     * Guests who still owe money (FR-5.1): bookings in the house and those checked out today with a
+     * balance due, largest first.
+     *
+     * @return list<array{id: int, number: string, guest: string, status: string, departure: string, balance: string}>
+     */
+    public function unpaidBalances(): array
+    {
+        [$from, $until] = $this->clock->utcRange($this->clock->today()->toDateString(), $this->clock->today()->toDateString());
+        $bookings = Booking::query()->with('guest:id,first_name,last_name')
+            ->where(fn (Builder $query) => $query->where('status', BookingStatus::CheckedIn->value)
+                ->orWhere(fn (Builder $query) => $query->where('status', BookingStatus::CheckedOut->value)->where('checked_out_at', '>=', $from)->where('checked_out_at', '<', $until)))
+            ->get(['id', 'number', 'guest_id', 'status', 'departure', 'currency'])
+            ->keyBy('id');
+        $balances = $this->billing->balances($bookings->keys()->all());
+
+        return collect($balances)
+            ->filter(fn (string $balance, int $id): bool => Money::of($balance, $bookings[$id]->currency)->isPositive())
+            ->sortByDesc(fn (string $balance, int $id): float => (float) $balance)
+            ->map(fn (string $balance, int $id): array => [
+                'id' => $id,
+                'number' => $bookings[$id]->number,
+                'guest' => $bookings[$id]->guest?->fullName() ?? '',
+                'status' => $bookings[$id]->status->value,
+                'departure' => $bookings[$id]->departure->toDateString(),
+                'balance' => $balance,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

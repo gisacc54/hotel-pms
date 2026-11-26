@@ -120,6 +120,27 @@ return [
         'per_person_night' => 'Per person per night',
     ],
 
+    'payment_kind' => [
+        'payment' => 'Payment',
+        'refund' => 'Refund',
+        'reversal' => 'Reversal',
+    ],
+
+    'folio_line_type' => [
+        'extra' => 'Extra',
+        'discount' => 'Discount',
+    ],
+
+    'invoice_type' => [
+        'invoice' => 'Invoice',
+        'credit_note' => 'Credit note',
+    ],
+
+    'ota_payout_kind' => [
+        'payout' => 'Payout',
+        'reversal' => 'Reversal',
+    ],
+
     'payment_method_type' => [
         'cash' => 'Cash',
         'card' => 'Card',

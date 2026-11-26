@@ -12,7 +12,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Hotel profile and settings (FR-2.1, FR-1.6). Admin only (hotel_settings.manage).
+ * Hotel profile and settings (FR-2.1, FR-1.6) and billing settings (FR-2.13, FR-2.14, FR-7.10).
+ * Admin only (hotel_settings.manage).
  */
 class HotelSettingsController extends Controller
 {
@@ -25,7 +26,8 @@ class HotelSettingsController extends Controller
                 ...$hotel->only([
                     'name', 'email', 'phone', 'address', 'city', 'state_region', 'postal_code', 'country_code',
                     'website', 'timezone', 'currency', 'locale', 'check_in_time', 'check_out_time', 'tax_number',
-                    'session_timeout_minutes', 'channex_property_id',
+                    'session_timeout_minutes', 'channex_property_id', 'second_currency', 'exchange_rate', 'invoice_number_format',
+                    'receipt_number_format', 'credit_note_number_format', 'document_footer', 'discount_limit_percent',
                 ]),
                 'weekend_nights' => $hotel->weekendNights(),
                 'logo_url' => $hotel->logoUrl(),

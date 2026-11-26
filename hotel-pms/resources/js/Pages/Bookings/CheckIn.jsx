@@ -1,9 +1,9 @@
 import { Head, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, IdCard, LoaderCircle, LogIn, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, IdCard, LoaderCircle, LogIn, Wallet, X } from 'lucide-react';
 import { useState } from 'react';
 import Button from '../../Components/Button';
 import { Field, Switch } from '../../Components/Field';
-import { DateField, SelectField, SwitchField, TextField } from '../../Components/FormFields';
+import { DateField, MoneyField, SelectField, SwitchField, TextField } from '../../Components/FormFields';
 import PageHeader from '../../Components/PageHeader';
 import Stepper from '../../Components/Stepper';
 import AdminLayout from '../../Layouts/AdminLayout';
@@ -16,9 +16,10 @@ const pick = (errors, prefix) => Object.fromEntries(Object.entries(errors).filte
 /**
  * Check-in (FR-5.2, FR-5.3), after the template's step wizard: Guest and ID (details confirmed,
  * passport or ID recorded and checked against the original) → Rooms (a free room for each booked
- * room, clean first; a room that is not clean needs a manager) → Confirm.
+ * room, clean first; a room that is not clean needs a manager) → Confirm, with an optional
+ * deposit taken on the main bill (FR-5.2).
  */
-export default function BookingsCheckIn({ booking, guest, documents, rooms, can, countries, documentTypes }) {
+export default function BookingsCheckIn({ booking, guest, documents, rooms, can, countries, documentTypes, payment }) {
     const t = useT();
     const fmt = useFormat();
     const [step, setStep] = useState(0);
@@ -29,7 +30,10 @@ export default function BookingsCheckIn({ booking, guest, documents, rooms, can,
         document: { type: 'passport', number: '', issuing_country: guest.nationality ?? '', expiry_date: '', verified: false },
         rooms: Object.fromEntries(rooms.map((room) => [room.id, String(room.current?.id ?? room.suggested_room_id ?? '')])),
         override: false,
+        deposit: { payment_method_id: payment.methods[0] ? String(payment.methods[0].id) : '', currency: payment.currency, amount: '', reference: '', is_vcc: false },
     });
+    const setDeposit = (name, value) => setData('deposit', { ...data.deposit, [name]: value });
+    const takesDeposit = can.deposit && data.deposit.amount.trim() !== '';
 
     const setGuest = (name, value) => setData('guest', { ...data.guest, [name]: value });
     const setDocument = (name, value) => setData('document', { ...data.document, [name]: value });
@@ -50,11 +54,12 @@ export default function BookingsCheckIn({ booking, guest, documents, rooms, can,
             ...(documentChoice === 'new' ? { document: { ...form.document, verified: idChecked } } : { verify_document_id: documentChoice }),
             rooms: form.rooms,
             override: notReady.length > 0 && form.override,
+            ...(takesDeposit ? { deposit: form.deposit } : {}),
         }));
         post(`/admin/bookings/${booking.id}/check-in`, {
             onError: (problems) => {
                 const keys = Object.keys(problems);
-                setStep(keys.some((key) => key.startsWith('guest') || key.startsWith('document') || key === 'verify_document_id') ? 0 : 1);
+                setStep(keys.some((key) => key.startsWith('guest') || key.startsWith('document') || key === 'verify_document_id') ? 0 : keys.some((key) => key.startsWith('deposit')) ? 2 : 1);
             },
         });
     };
@@ -175,7 +180,39 @@ export default function BookingsCheckIn({ booking, guest, documents, rooms, can,
                                     <dd>{fmt.stayDate(booking.departure)}</dd>
                                 </div>
                             </dl>
-                            <p className="form-note">{t('ui.bookings.billing_later')}</p>
+                            {can.deposit ? (
+                                <fieldset className="bulk-line">
+                                    <legend>
+                                        <Wallet size={14} strokeWidth={1.8} /> {t('ui.stays.deposit.title')}
+                                    </legend>
+                                    <p className="form-note" style={{ margin: 0 }}>
+                                        {t('ui.stays.deposit.hint', { amount: fmt.money(payment.balance, payment.currency) })}
+                                    </p>
+                                    <div className="form-grid-2">
+                                        <SelectField
+                                            name="payment_method_id"
+                                            label={t('ui.billing.payment.method')}
+                                            options={payment.methods.map((method) => ({ value: String(method.id), label: method.name }))}
+                                            data={data.deposit}
+                                            setData={setDeposit}
+                                            errors={pick(errors, 'deposit')}
+                                        />
+                                        {payment.second_currency ? (
+                                            <SelectField
+                                                name="currency"
+                                                label={t('ui.billing.payment.currency')}
+                                                options={[payment.currency, payment.second_currency].map((code) => ({ value: code, label: code }))}
+                                                data={data.deposit}
+                                                setData={setDeposit}
+                                                errors={pick(errors, 'deposit')}
+                                            />
+                                        ) : null}
+                                        <MoneyField name="amount" label={t('ui.stays.deposit.amount')} currency={data.deposit.currency} hint={t('ui.stays.deposit.optional')} data={data.deposit} setData={setDeposit} errors={pick(errors, 'deposit')} />
+                                        <TextField name="reference" label={t('ui.billing.payment.reference')} maxLength={100} data={data.deposit} setData={setDeposit} errors={pick(errors, 'deposit')} />
+                                    </div>
+                                    {payment.vcc ? <SwitchField name="is_vcc" label={t('ui.billing.payment.vcc')} data={data.deposit} setData={setDeposit} errors={pick(errors, 'deposit')} /> : null}
+                                </fieldset>
+                            ) : null}
                         </div>
                     ) : null}
                 </div>

@@ -100,6 +100,46 @@ class HotelSettingsTest extends TestCase
         $this->get('/admin')->assertInertia(fn (Assert $page) => $page->where('hotel.name', 'Kilimanjaro View Lodge')->where('hotel.currency', 'USD'));
     }
 
+    public function test_billing_settings_are_saved_and_validated(): void
+    {
+        $admin = $this->actingAsStaff(Role::Admin);
+        $billing = [
+            'second_currency' => 'usd', 'exchange_rate' => '2650.5', 'invoice_number_format' => 'INV/{year}/{n}', 'receipt_number_format' => 'R-{n}',
+            'credit_note_number_format' => 'CN-{year}-{n}', 'document_footer' => 'Bank: CRDB 0150', 'discount_limit_percent' => '12.5',
+        ];
+
+        $this->put('/admin/settings/hotel', $this->validPayload(['currency' => 'tzs', ...$billing]))->assertSessionHasNoErrors();
+        $hotel = $admin->hotel->fresh();
+        $this->assertSame(['USD', '2650.500000', 'INV/{year}/{n}', 'R-{n}', 'CN-{year}-{n}', 'Bank: CRDB 0150', '12.50'], [
+            $hotel->second_currency, $hotel->exchange_rate, $hotel->invoice_number_format, $hotel->receipt_number_format,
+            $hotel->credit_note_number_format, $hotel->document_footer, $hotel->discount_limit_percent,
+        ]);
+
+        // Fields a client leaves out keep their values; removing the second currency drops its rate.
+        $this->put('/admin/settings/hotel', $this->validPayload(['currency' => 'tzs']))->assertSessionHasNoErrors();
+        $this->assertSame('USD', $admin->hotel->fresh()->second_currency);
+        $this->put('/admin/settings/hotel', $this->validPayload(['currency' => 'tzs', 'second_currency' => '', 'exchange_rate' => '2650']))->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$admin->hotel->fresh()->second_currency, $admin->hotel->fresh()->exchange_rate]);
+
+        $cases = [
+            'invoice_number_format' => ['invoice_number_format' => 'INV-{year}'],
+            'credit_note_number_format' => ['credit_note_number_format' => 'CN-{n}-{n}'],
+            'receipt_number_format' => ['receipt_number_format' => 'R#{n}'],
+            'second_currency' => ['second_currency' => 'TZS', 'exchange_rate' => '1'],
+            'exchange_rate' => ['second_currency' => 'USD'],
+            'discount_limit_percent' => ['discount_limit_percent' => '101'],
+        ];
+
+        foreach ($cases as $field => $values) {
+            $this->from('/admin/settings/hotel')->put('/admin/settings/hotel', $this->validPayload(['currency' => 'tzs', ...$values]))->assertSessionHasErrors($field);
+        }
+
+        $this->put('/admin/settings/hotel', $this->validPayload(['currency' => 'tzs', 'second_currency' => 'USD', 'exchange_rate' => '0']))->assertSessionHasErrors('exchange_rate');
+        $this->put('/admin/settings/hotel', $this->validPayload(['currency' => 'tzs', 'invoice_number_format' => 'X-{n}', 'receipt_number_format' => 'X-{n}']))->assertSessionHasErrors('receipt_number_format');
+
+        $this->get('/admin/settings/hotel')->assertInertia(fn (Assert $page) => $page->where('settings.invoice_number_format', 'INV/{year}/{n}')->where('settings.discount_limit_percent', '12.50'));
+    }
+
     public function test_saving_without_changes_logs_nothing(): void
     {
         $admin = $this->actingAsStaff(Role::Admin);

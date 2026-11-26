@@ -107,6 +107,30 @@ return [
         'room_status' => [
             'changed' => 'Room status changed',
         ],
+        'payment' => [
+            'recorded' => 'Payment recorded',
+            'refunded' => 'Refund recorded',
+            'reversed' => 'Payment reversed',
+            'receipt_emailed' => 'Receipt emailed',
+        ],
+        'folio' => [
+            'created' => 'Bill added',
+            'updated' => 'Bill details changed',
+            'room_routed' => 'Room charged to another bill',
+            'extra_posted' => 'Extra added to the bill',
+            'discount_given' => 'Discount given',
+            'line_reversed' => 'Charge corrected',
+            'line_moved' => 'Charge moved to another bill',
+        ],
+        'invoice' => [
+            'issued' => 'Invoice issued',
+            'credited' => 'Invoice credited',
+            'emailed' => 'Invoice emailed',
+        ],
+        'ota_payout' => [
+            'recorded' => 'OTA payout recorded',
+            'reversed' => 'OTA payout reversed',
+        ],
     ],
 
     'subjects' => [

@@ -14,14 +14,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * The hotel (tenant root, rule 2) and its profile/settings (FR-2.1, FR-1.6).
+ * The hotel (tenant root, rule 2) and its profile/settings (FR-2.1, FR-1.6), including billing
+ * settings (FR-2.13 second currency, FR-2.14 document numbering and footer, FR-7.10 discount limit).
  * logo_path and channex_property_id are never mass-assigned: the logo is uploaded separately and
  * the Channex property is linked only by the M5 connect flow.
  */
 #[Fillable([
     'name', 'email', 'phone', 'address', 'city', 'state_region', 'postal_code', 'country_code', 'website',
     'timezone', 'currency', 'locale', 'check_in_time', 'check_out_time', 'tax_number', 'session_timeout_minutes',
-    'weekend_nights',
+    'weekend_nights', 'second_currency', 'exchange_rate', 'invoice_number_format', 'receipt_number_format',
+    'credit_note_number_format', 'document_footer', 'discount_limit_percent',
 ])]
 #[DateFormat('Y-m-d H:i:sP')]
 class Hotel extends Model
@@ -37,6 +39,8 @@ class Hotel extends Model
         return [
             'session_timeout_minutes' => 'integer',
             'weekend_nights' => 'array',
+            'exchange_rate' => 'decimal:6',
+            'discount_limit_percent' => 'decimal:2',
         ];
     }
 

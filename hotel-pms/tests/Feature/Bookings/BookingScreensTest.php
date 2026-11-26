@@ -106,13 +106,15 @@ class BookingScreensTest extends TestCase
             ->where('rooms.0.assignments', [])
             ->where('rooms.1.amount', '150000.00')
             ->where('totals', ['amount' => '480000.00', 'included_taxes' => '0.00', 'added_taxes' => '10000.00', 'total' => '490000.00'])
+            ->where('bill', ['count' => 1, 'total' => '490000.00', 'prepaid' => '0.00', 'paid' => '0.00', 'balance' => '490000.00'])
             ->where('history.0.label', 'Booking created')
             ->where('history.0.user', $this->receptionist->name)
             ->where('fees.cancel', ['amount' => '0.00', 'free_until' => null, 'note' => null, 'policies' => []])
             ->where('can', [
                 'manage' => true, 'cancel' => true, 'cancel_without_reason' => false, 'check_in_out' => true, 'override_room_status' => false,
                 'change_stay' => true, 'edit_details' => true, 'cancel_booking' => true, 'mark_no_show' => false,
-                'check_in' => false, 'check_out' => false, 'assign_room' => true, 'move_room' => false, 'extend' => false, 'registration_card' => true,
+                'check_in' => false, 'check_out' => false, 'check_out_with_balance' => false, 'record_payments' => true, 'assign_room' => true,
+                'move_room' => false, 'extend' => false, 'registration_card' => true,
             ]));
     }
 

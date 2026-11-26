@@ -198,6 +198,26 @@ return [
     */
 
     'attributes' => [
+        'extra_id' => 'extra',
+        'payment_method_id' => 'payment method',
+        'unit_price' => 'price',
+        'service_date' => 'date',
+        'folio_id' => 'bill',
+        'bill_to_name' => 'bill to',
+        'bill_to_tax_number' => 'tax number',
+        'bill_to_email' => 'email',
+        'received_on' => 'date received',
+        'deposit.amount' => 'deposit',
+        'deposit.payment_method_id' => 'payment method',
+        'deposit.currency' => 'currency',
+        'deposit.reference' => 'reference',
+        'invoice_number_format' => 'invoice number format',
+        'receipt_number_format' => 'receipt number format',
+        'credit_note_number_format' => 'credit note number format',
+        'discount_limit_percent' => 'discount limit',
+        'second_currency' => 'second currency',
+        'exchange_rate' => 'exchange rate',
+        'document_footer' => 'footer',
         'name' => 'name',
         'email' => 'email',
         'phone' => 'phone',
@@ -297,6 +317,8 @@ return [
     'adjustment' => 'Enter a number such as -10 or 12.5 (at most :decimals decimals).',
     'adjustment_percent' => 'A percentage must be above -100 and at most 1000.',
     'percentage' => 'Enter a percentage above 0 and at most 100, e.g. 18.',
+    'document_number_format' => 'Use {n} once for the number, {year} at most once, and only letters, digits, spaces and . _ / -.',
+    'exchange_rate_positive' => 'The exchange rate must be more than zero.',
 
     'password_bytes' => 'The :attribute is too long: use at most 72 bytes (fewer when it contains accented letters or symbols).',
 

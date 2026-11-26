@@ -10,27 +10,35 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Bookings\CheckInRequest;
 use App\Models\Booking;
 use App\Models\BookingRoom;
+use App\Models\Folio;
 use App\Models\GuestDocument;
 use App\Models\Hotel;
+use App\Models\PaymentMethod;
 use App\Models\Room;
+use App\Services\Billing\FolioStatement;
+use App\Services\Billing\FolioStatements;
+use App\Services\Billing\PaymentService;
 use App\Services\Bookings\BookingNotChangeable;
 use App\Services\Bookings\StayService;
 use App\Support\Hotel\CurrentHotel;
 use App\Support\Hotel\HotelClock;
 use App\Support\Intl;
+use App\Support\Money\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Check-in (FR-5.2, FR-5.3), check-out (FR-5.4) and the printable registration card (FR-5.8).
+ * Check-in with an optional deposit (FR-5.2, FR-5.3), check-out with the balance rule (FR-5.4,
+ * FR-5.5) and the printable registration card (FR-5.8).
  */
 class StayController extends Controller
 {
-    public function checkInForm(Request $request, Booking $booking, StayService $stays, HotelClock $clock): Response|RedirectResponse
+    public function checkInForm(Request $request, Booking $booking, StayService $stays, HotelClock $clock, FolioStatements $statements, CurrentHotel $currentHotel): Response|RedirectResponse
     {
         $today = $clock->today()->toDateString();
 
@@ -70,24 +78,55 @@ class StayController extends Controller
             ])->all(),
             'rooms' => $booking->rooms->filter(fn (BookingRoom $room): bool => $room->status === BookingRoomStatus::Active)
                 ->map(fn (BookingRoom $room): array => self::roomChoice($room, $stays, max($today, $room->arrival->toDateString())))->values()->all(),
-            'can' => ['override' => $request->user()->can(Permission::OverrideRoomStatus)],
+            'can' => [
+                'override' => $request->user()->can(Permission::OverrideRoomStatus),
+                'deposit' => $request->user()->can(Permission::RecordPayments),
+            ],
             'countries' => collect(Intl::countries())->map(fn (string $name, string $code): array => ['value' => $code, 'label' => $name])->values()->all(),
             'documentTypes' => DocumentType::options(),
+            'payment' => self::paymentOptions($booking, $statements, $currentHotel),
         ]);
     }
 
-    public function checkIn(CheckInRequest $request, Booking $booking, StayService $stays): RedirectResponse
+    public function checkIn(CheckInRequest $request, Booking $booking, StayService $stays, PaymentService $payments): RedirectResponse
     {
-        $stays->checkIn($booking, $request->validated(), $request->user());
+        DB::transaction(function () use ($request, $booking, $stays, $payments): void {
+            $stays->checkIn($booking, $request->validated(), $request->user());
+
+            if ($request->validated('deposit') !== null) {
+                $payments->record(Folio::of($booking), $request->validated('deposit'), $request->user(), deposit: true);
+            }
+        });
 
         return redirect()->route('admin.bookings.show', $booking)->with('success', __('flash.checked_in', ['name' => $booking->guest->fullName()]));
     }
 
     public function checkOut(Request $request, Booking $booking, StayService $stays): RedirectResponse
     {
-        $stays->checkOut($booking, $request->user());
+        $stays->checkOut($booking, $request->user(), $request->boolean('allow_balance'));
 
         return back(303)->with('success', __('flash.checked_out', ['number' => $booking->number]));
+    }
+
+    /**
+     * What a payment form needs: the active methods, the currencies with the second currency's
+     * rate, and what is still owed on the booking's bills.
+     *
+     * @return array<string, mixed>
+     */
+    public static function paymentOptions(Booking $booking, FolioStatements $statements, CurrentHotel $currentHotel): array
+    {
+        $hotel = $currentHotel->hotel();
+
+        return [
+            'methods' => PaymentMethod::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'type'])
+                ->map(fn (PaymentMethod $method): array => ['id' => $method->id, 'name' => $method->name, 'type' => $method->type->value])->all(),
+            'currency' => $hotel->currency,
+            'second_currency' => $hotel->second_currency,
+            'exchange_rate' => $hotel->exchange_rate,
+            'balance' => Money::sum(array_map(fn (FolioStatement $statement): Money => $statement->balance(), $statements->forBooking($booking)), $booking->currency)->toDecimal(),
+            'vcc' => $booking->isOta(),
+        ];
     }
 
     public function registrationCard(Booking $booking, StayService $stays, CurrentHotel $currentHotel, HotelClock $clock): View

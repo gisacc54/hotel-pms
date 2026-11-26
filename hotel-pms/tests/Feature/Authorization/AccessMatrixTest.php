@@ -47,6 +47,8 @@ class AccessMatrixTest extends TestCase
         '/admin/taxes/create' => ['admin'],
         '/admin/payment-methods' => ['admin'],
         '/admin/activity-log' => ['admin', 'manager', 'accountant'],
+        '/admin/reports/end-of-day' => ['admin', 'manager', 'receptionist', 'accountant'],
+        '/admin/reports/ota-payouts' => ['admin', 'manager', 'accountant'],
     ];
 
     /**
